@@ -1,0 +1,2 @@
+# Offline speech recognition for the Smart Router (optional but recommended).
+vosk>=0.3.45,<0.4

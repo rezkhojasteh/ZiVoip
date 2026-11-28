@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="light">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title or app_name }}</title>
+    <link rel="icon" type="image/png" sizes="512x512" href="{{ url_for('static', filename='favicon.png', v='20260707') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='favicon.png', v='20260707') }}">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20260707-favicon-external') }}">
+  </head>
+  <body class="app-body{% if not session_role %} login-page{% endif %}">
+    {% if session_role %}
+    <div class="layout" id="app-layout">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand-wrap">
+          <a class="brand mobile-brand" href="{{ url_for('admin_dashboard') if session_role == 'admin' else url_for('user_dashboard') }}"><span class="brand-mark">Zi</span><span><strong>ZiVoip</strong></span></a>
+          <a class="brand" href="{{ url_for('admin_dashboard') if session_role == 'admin' else url_for('user_dashboard') }}">
+            <span class="brand-mark">Zi</span>
+            <span>
+              <strong>{{ app_name }}</strong>
+              <small>{{ session_username }}</small>
+            </span>
+          </a>
+          <button class="icon-button" type="button" id="sidebar-toggle" title="جمع کردن منو" aria-label="جمع کردن منو">☰</button>
+        </div>
+
+        <nav class="side-links">
+          {% if session_role in ['user', 'colleague'] %}
+            <a class="side-link {% if request.endpoint == 'user_dashboard' %}active{% endif %}" href="{{ url_for('user_dashboard') }}">📞 <span>تماس خروجی</span></a>
+            {% if has_permission('contacts') %}
+              <a class="side-link {% if request.endpoint == 'user_contacts' %}active{% endif %}" href="{{ url_for('user_contacts') }}">👤 <span>مخاطبین</span></a>
+            {% endif %}
+            {% if has_permission('reports') %}
+              <a class="side-link {% if request.endpoint == 'user_reports' %}active{% endif %}" href="{{ url_for('user_reports') }}">🧾 <span>گزارشات</span></a>
+              <a class="side-link {% if request.endpoint == 'user_operator_ratings' %}active{% endif %}" href="{{ url_for('user_operator_ratings') }}">⭐ <span>امتیاز اپراتورها</span></a>
+            {% endif %}
+            {% if has_permission('ivr') %}
+              <a class="side-link {% if request.endpoint == 'user_ivr_settings' %}active{% endif %}" href="{{ url_for('user_ivr_settings') }}">🔀 <span>تلفن گویا</span></a>
+            {% endif %}
+            {% if has_permission('colleagues') and session_role == 'user' %}
+              <a class="side-link {% if request.endpoint == 'user_colleagues' %}active{% endif %}" href="{{ url_for('user_colleagues') }}">👥 <span>همکاران</span></a>
+            {% endif %}
+            {% if has_permission('settings') %}
+              <a class="side-link {% if request.endpoint == 'user_settings' %}active{% endif %}" href="{{ url_for('user_settings') }}">⚙️ <span>تنظیمات</span></a>
+            {% endif %}
+          {% else %}
+            <a class="side-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}" href="{{ url_for('admin_dashboard') }}">🏠 <span>داشبورد</span></a>
+            <a class="side-link {% if request.endpoint == 'admin_account' %}active{% endif %}" href="{{ url_for('admin_account') }}">➕ <span>اکانت جدید</span></a>
+            <a class="side-link {% if request.endpoint == 'admin_settings' %}active{% endif %}" href="{{ url_for('admin_settings') }}">⚙️ <span>تنظیمات ادمین</span></a>
+          {% endif %}
+          {% if session_role == 'admin' or session_role == 'user' or has_permission('ivr') %}
+            <a class="side-link" href="{{ smart_router_url }}" data-no-pjax="1">🤖 <span>مسیریاب هوشمند</span></a>
+          {% endif %}
+        </nav>
+
+        <div class="side-footer">
+          <button class="side-link side-action" type="button" id="theme-toggle">🌙 <span>دارک مود</span></button>
+          <a class="side-link side-action" href="{{ url_for('logout') }}">⎋ <span>خروج</span></a>
+        </div>
+      </aside>
+
+      <main class="content-wrap">
+        <section class="content-shell" id="pjax-shell">
+    {% else %}
+    <main class="login-wrap">
+    {% endif %}
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+
+    {% if session_role %}
+        </section>
+      </main>
+    </div>
+    {% else %}
+    </main>
+    {% endif %}
+
+    <script>
+      // CSRF: every POST form and same-origin fetch carries the session token.
+      (function () {
+        const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+        const addToken = (form) => {
+          if (!form || (form.method || '').toLowerCase() !== 'post' || form.querySelector('input[name="_csrf_token"]')) return;
+          const input = document.createElement('input');
+          input.type = 'hidden'; input.name = '_csrf_token'; input.value = token;
+          form.appendChild(input);
+        };
+        const scan = (root) => (root.querySelectorAll ? root.querySelectorAll('form') : []).forEach(addToken);
+        document.addEventListener('DOMContentLoaded', () => scan(document));
+        document.addEventListener('submit', (event) => addToken(event.target), true);
+        new MutationObserver((mutations) => mutations.forEach((m) => m.addedNodes.forEach((node) => {
+          if (node.nodeType !== 1) return;
+          if (node.tagName === 'FORM') addToken(node); else scan(node);
+        }))).observe(document.documentElement, { childList: true, subtree: true });
+        const originalFetch = window.fetch.bind(window);
+        window.fetch = (input, init = {}) => {
+          const url = typeof input === 'string' ? input : (input && input.url) || '';
+          const sameOrigin = url.startsWith('/') || url.startsWith(window.location.origin);
+          const method = (init.method || 'GET').toUpperCase();
+          if (sameOrigin && method !== 'GET' && method !== 'HEAD') {
+            init.headers = new Headers(init.headers || {});
+            init.headers.set('X-CSRF-Token', token);
+          }
+          return originalFetch(input, init);
+        };
+      })();
+    </script>
+    <script>
+      (() => {
+        const root = document.documentElement;
+        const layout = document.getElementById('app-layout');
+        const sidebarToggle = document.getElementById('sidebar-toggle');
+        const themeToggle = document.getElementById('theme-toggle');
+
+        const savedTheme = localStorage.getItem('zi-theme');
+        if (savedTheme === 'dark' || savedTheme === 'light') {
+          root.setAttribute('data-theme', savedTheme);
+        }
+
+        if (themeToggle) {
+          const syncThemeText = () => {
+            const dark = root.getAttribute('data-theme') === 'dark';
+            themeToggle.innerHTML = `${dark ? '☀️' : '🌙'} <span>${dark ? 'حالت روشن' : 'دارک مود'}</span>`;
+          };
+          syncThemeText();
+          themeToggle.addEventListener('click', () => {
+            const nextTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            root.setAttribute('data-theme', nextTheme);
+            localStorage.setItem('zi-theme', nextTheme);
+            syncThemeText();
+          });
+        }
+
+        if (sidebarToggle && layout) {
+          sidebarToggle.addEventListener('click', () => {
+            layout.classList.toggle('sidebar-collapsed');
+          });
+        }
+
+        const shell = document.getElementById('pjax-shell');
+        const isPlainInternalGet = (link) => {
+          if (!shell || !link || link.target || link.hasAttribute('download') || link.dataset.noPjax) return false;
+          const url = new URL(link.href, window.location.href);
+          if (url.origin !== window.location.origin) return false;
+          if (url.pathname.includes('/logout') || url.pathname.includes('/recording/') || url.pathname.includes('/audio/')) return false;
+          return true;
+        };
+        const activatePageScripts = () => {
+          shell.querySelectorAll('script').forEach((oldScript) => {
+            const script = document.createElement('script');
+            [...oldScript.attributes].forEach((attr) => script.setAttribute(attr.name, attr.value));
+            script.textContent = oldScript.textContent;
+            oldScript.replaceWith(script);
+          });
+          initLiveContactSearch();
+        };
+        const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+        const renderDashboardContact = (contact) => `
+          <article class="dashboard-contact-card">
+            <button type="button" class="contact-pick" data-phone="${escapeHtml(contact.phone)}" data-contact-id="${contact.id}" data-name="${escapeHtml(contact.name)}" data-notes="${escapeHtml(contact.notes || '')}">
+              <strong>${escapeHtml(contact.name)}</strong>
+              <span class="ltr">${escapeHtml(contact.phone)}</span>
+              ${contact.notes ? `<small>${escapeHtml(contact.notes)}</small>` : ''}
+            </button>
+            <button class="button small primary contact-call-button" type="button" data-phone="${escapeHtml(contact.phone)}" data-contact-id="${contact.id}" data-name="${escapeHtml(contact.name)}" data-notes="${escapeHtml(contact.notes || '')}">تماس</button>
+          </article>`;
+        const renderEditableContact = (contact) => `
+          <details class="contact-edit-card">
+            <summary>
+              <span><strong>${escapeHtml(contact.name)}</strong><small class="ltr">${escapeHtml(contact.phone)}</small></span>
+              <span class="muted">ویرایش</span>
+            </summary>
+            <form method="post" class="contact-edit-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="contact_id" value="${contact.id}">
+              <label>نام <input name="name" value="${escapeHtml(contact.name)}" required></label>
+              <label>شماره <input name="phone" value="${escapeHtml(contact.phone)}" inputmode="tel" dir="ltr" required></label>
+              <label class="wide">یادداشت <textarea name="notes" placeholder="یادداشت مخاطب">${escapeHtml(contact.notes || '')}</textarea></label>
+              <div class="row-actions">
+                <button class="button primary small" type="submit">ذخیره</button>
+                <button class="button danger-soft small" type="submit" formaction="/panel/contacts/${contact.id}/delete" onclick="return confirm('مخاطب حذف شود؟');">حذف</button>
+                <button class="button ghost small" type="submit" formaction="{{ url_for('user_outgoing') }}" name="destination" value="${escapeHtml(contact.phone)}">تماس</button>
+              </div>
+            </form>
+          </details>`;
+        const initLiveContactSearch = () => {
+          document.querySelectorAll('.live-contact-search').forEach((form) => {
+            if (form.dataset.bound === '1') return;
+            form.dataset.bound = '1';
+            const input = form.querySelector('input');
+            const target = document.querySelector(form.dataset.target);
+            let timer = null;
+            form.addEventListener('submit', (event) => event.preventDefault());
+            input?.addEventListener('input', () => {
+              window.clearTimeout(timer);
+              timer = window.setTimeout(async () => {
+                if (!target) return;
+                const response = await fetch(`/panel/contacts/search?q=${encodeURIComponent(input.value || '')}`, { credentials: 'same-origin' });
+                if (!response.ok) return;
+                const data = await response.json();
+                const contacts = data.contacts || [];
+                if (!contacts.length) {
+                  target.innerHTML = '<p class="muted">مخاطبی پیدا نشد.</p>';
+                  return;
+                }
+                const editable = target.id === 'contact-card-grid';
+                target.innerHTML = contacts.map(editable ? renderEditableContact : renderDashboardContact).join('');
+              }, 180);
+            });
+          });
+        };
+        const stopAllAudio = () => {
+          shell.querySelectorAll('.zi-audio-player').forEach((player) => {
+            if (player._audio) { try { player._audio.pause(); player._audio.src = ''; } catch (_) {} }
+          });
+        };
+        const loadPage = async (href, push = true) => {
+          stopAllAudio();
+          shell.classList.add('is-transitioning');
+          const response = await fetch(href, { headers: { 'X-Requested-With': 'ZiVoip-PJAX' } });
+          if (!response.ok) {
+            window.location.href = href;
+            return;
+          }
+          const text = await response.text();
+          const doc = new DOMParser().parseFromString(text, 'text/html');
+          const nextShell = doc.getElementById('pjax-shell');
+          if (!nextShell) {
+            window.location.href = href;
+            return;
+          }
+          document.title = doc.title;
+          if (shell.querySelector('#destination-input') && !nextShell.querySelector('#destination-input')) {
+            try { window.__ziVoipCleanup?.(); } catch {}
+          }
+          shell.innerHTML = nextShell.innerHTML;
+          document.querySelectorAll('.side-link').forEach((link) => {
+            const current = new URL(link.href, window.location.href);
+            link.classList.toggle('active', current.pathname === new URL(href, window.location.href).pathname);
+          });
+          shell.classList.remove('is-transitioning');
+          shell.classList.add('is-entering');
+          window.setTimeout(() => shell.classList.remove('is-entering'), 190);
+          activatePageScripts();
+          if (push) history.pushState({ href }, '', href);
+          document.querySelector('.content-wrap')?.scrollTo({ top: 0, behavior: 'instant' });
+        };
+        document.addEventListener('click', (event) => {
+          const link = event.target.closest('a');
+          if (!isPlainInternalGet(link)) return;
+          event.preventDefault();
+          loadPage(link.href).catch(() => { window.location.href = link.href; });
+        });
+        window.addEventListener('popstate', () => loadPage(window.location.href, false));
+        initLiveContactSearch();
+      })();
+    </script>
+  </body>
+</html>

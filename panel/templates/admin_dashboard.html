@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>پنل ادمین</h1>
+    <p class="muted">مدیریت شماره‌ها، ورود کاربران، تنظیمات تماس و وضعیت هر خط از یک صفحه.</p>
+  </div>
+  <div class="actions">
+    <a class="button primary" href="{{ url_for('admin_account') }}">ایجاد اکانت جدید</a>
+    <a class="button ghost" href="{{ url_for('admin_settings') }}">تنظیمات ادمین</a>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>شماره‌ها</h2>
+  </div>
+  <div class="table-shell">
+    <table class="recent-table admin-table">
+      <thead>
+        <tr>
+          <th>شماره</th>
+          <th>نام</th>
+          <th>یوزرنیم وب</th>
+          <th>تلفن وب</th>
+          <th>فعال</th>
+          <th>خروجی</th>
+          <th>ضبط</th>
+          <th>همزمان</th>
+          <th>سقف</th>
+          <th>مصرف</th>
+          <th>عملیات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for account in accounts %}
+          <tr>
+            <td>{{ account.number }}</td>
+            <td>{{ account.label }}</td>
+            <td>{{ account.web_username }}</td>
+            <td><code>{{ account.webrtc_username }}</code></td>
+            <td>{{ "روشن" if account.active else "خاموش" }}</td>
+            <td>{{ "مجاز" if account.outbound_enabled else "بسته" }}</td>
+            <td>{{ "روشن" if account.recording_enabled else "خاموش" }}</td>
+            <td>{{ account.concurrent_call_limit }}</td>
+            <td>{{ account.storage_limit_mb }} MB</td>
+            <td>{{ usage[account.number] }} MB</td>
+            <td><a class="button ghost small" href="{{ url_for('admin_account', number=account.number) }}">ویرایش</a> <a class="button ghost small" href="{{ url_for('admin_ivr_settings', number=account.number) }}">IVR</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

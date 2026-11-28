@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card reports-card">
+  <div class="card-head report-head">
+    <div>
+      <h1>گزارش تماس‌ها - {{ account.label }}</h1>
+      <p class="muted">تعداد کل: {{ total_calls }} مورد</p>
+    </div>
+  </div>
+
+  <form method="get" class="bulk-panel">
+    <div class="bulk-grid">
+      <label>
+        مرتب‌سازی
+        <select name="sort">
+          <option value="newest" {% if sort == 'newest' %}selected{% endif %}>جدیدترین</option>
+          <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>قدیمی‌ترین</option>
+          <option value="rating_low" {% if sort == 'rating_low' %}selected{% endif %}>کمترین امتیاز</option>
+          <option value="rating_high" {% if sort == 'rating_high' %}selected{% endif %}>بیشترین امتیاز</option>
+        </select>
+      </label>
+      <button class="button ghost bulk-submit" type="submit">اعمال</button>
+    </div>
+  </form>
+
+  <form method="post" class="bulk-panel"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <div class="bulk-grid">
+      <label>
+        نوع عملیات
+        <select name="bulk_action" required>
+          <option value="recordings_only">حذف فقط فایل صوتی</option>
+          <option value="ratings_only">حذف امتیاز</option>
+          <option value="both">حذف کامل (لاگ + فایل صوتی + امتیاز)</option>
+        </select>
+      </label>
+      <label>
+        دامنه عملیات
+        <select name="bulk_scope" required>
+          <option value="selected">فقط موارد انتخاب‌شده</option>
+          <option value="all">همه موارد همین حساب</option>
+        </select>
+      </label>
+      <button class="button danger-soft bulk-submit" type="submit" onclick="return confirm('عملیات روی موارد انتخاب‌شده انجام شود؟');">اجرای عملیات</button>
+    </div>
+
+    <div class="table-shell report-table-shell">
+      <table class="recent-table report-table">
+        <thead>
+          <tr>
+            <th><input type="checkbox" id="select-all-calls"></th>
+            <th>زمان</th>
+            <th>نوع</th>
+            <th>از</th>
+            <th>به</th>
+            <th>کلید</th>
+            <th>امتیاز</th>
+            <th>پخش</th>
+            <th>دانلود</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for call in calls %}
+            <tr>
+              <td><input type="checkbox" name="selected_calls" value="{{ call.uniqueid }}" class="call-checkbox"></td>
+              <td>{{ call.time_display }}</td>
+              <td>{{ call.direction_label }}</td>
+              <td>
+                <strong>{{ call.from_contact or call.from_number }}</strong>
+                {% if call.from_contact %}<br><span class="muted ltr">{{ call.from_number }}</span>{% endif %}
+                {% if has_permission('contacts') and call.from_number and call.from_number != '-' and not call.from_contact %}
+                  <button class="button tiny ghost add-contact-button" type="button" data-phone="{{ call.from_number }}">+ مخاطب</button>
+                {% endif %}
+              </td>
+              <td>
+                <strong>{{ call.to_contact or call.to_number }}</strong>
+                {% if call.to_contact %}<br><span class="muted ltr">{{ call.to_number }}</span>{% endif %}
+                {% if has_permission('contacts') and call.to_number and call.to_number != '-' and not call.to_contact %}
+                  <button class="button tiny ghost add-contact-button" type="button" data-phone="{{ call.to_number }}">+ مخاطب</button>
+                {% endif %}
+              </td>
+              <td>{{ call.pressed_key }}</td>
+              <td>{{ call.rating or '-' }}</td>
+              <td>
+                {% if call.recording_rel %}
+                  <div class="zi-audio-player" data-src="{{ recording_url(call.recording_rel) }}">
+                    <button type="button" class="button tiny ghost zi-audio-play">پخش</button>
+                    <span class="zi-audio-time">00:00 / 00:00</span>
+                    <input class="zi-audio-range" type="range" min="0" max="100" value="0">
+                  </div>
+                {% else %}
+                  <span class="muted">ندارد</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if call.recording_rel %}
+                  <a class="button small ghost" href="{{ recording_url(call.recording_rel) }}" download>⬇ دانلود</a>
+                {% else %}
+                  <span class="muted">-</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="9" class="muted">گزارشی برای نمایش نیست.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+
+    <div class="report-cards">
+      {% for call in calls %}
+      <article class="report-card">
+        <label class="report-select"><input type="checkbox" name="selected_calls" value="{{ call.uniqueid }}" class="call-checkbox"> انتخاب</label>
+        <div class="report-row"><span>زمان</span><strong>{{ call.time_display }}</strong></div>
+        <div class="report-row"><span>نوع</span><strong>{{ call.direction_label }}</strong></div>
+        <div class="report-row">
+          <span>از</span>
+          <strong>{{ call.from_contact or call.from_number }}</strong>
+          {% if has_permission('contacts') and call.from_number and call.from_number != '-' and not call.from_contact %}
+            <button class="button tiny ghost add-contact-button" type="button" data-phone="{{ call.from_number }}">+ مخاطب</button>
+          {% endif %}
+        </div>
+        <div class="report-row">
+          <span>به</span>
+          <strong>{{ call.to_contact or call.to_number }}</strong>
+          {% if has_permission('contacts') and call.to_number and call.to_number != '-' and not call.to_contact %}
+            <button class="button tiny ghost add-contact-button" type="button" data-phone="{{ call.to_number }}">+ مخاطب</button>
+          {% endif %}
+        </div>
+        <div class="report-row"><span>کلید</span><strong>{{ call.pressed_key }}</strong></div>
+        <div class="report-row"><span>امتیاز</span><strong>{{ call.rating or '-' }}</strong></div>
+        <div class="report-actions">
+          {% if call.recording_rel %}
+            <div class="zi-audio-player" data-src="{{ recording_url(call.recording_rel) }}">
+              <button type="button" class="button tiny ghost zi-audio-play">پخش</button>
+              <span class="zi-audio-time">00:00 / 00:00</span>
+              <input class="zi-audio-range" type="range" min="0" max="100" value="0">
+            </div>
+            <a class="button small ghost" href="{{ recording_url(call.recording_rel) }}" download>⬇ دانلود</a>
+          {% else %}
+            <span class="muted">فایل صوتی ندارد</span>
+          {% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+  </form>
+
+  <dialog class="contact-dialog" id="contact-dialog">
+    <form method="post" action="{{ url_for('user_contact_from_call') }}" class="stack"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <h2>افزودن مخاطب</h2>
+      <input type="hidden" name="phone" id="dialog-contact-phone">
+      <label>شماره
+        <input id="dialog-contact-phone-view" dir="ltr" readonly>
+      </label>
+      <label>نام مخاطب
+        <input name="name" id="dialog-contact-name" required placeholder="نام مخاطب">
+      </label>
+      <label>یادداشت
+        <textarea name="notes" placeholder="یادداشت، موضوع تماس یا نکات پیگیری"></textarea>
+      </label>
+      <div class="row-actions">
+        <button class="button primary" type="submit">ذخیره مخاطب</button>
+        <button class="button ghost" type="button" id="close-contact-dialog">انصراف</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="pager">
+    {% if has_prev %}<a class="button ghost" href="{{ url_for('user_reports', page=page-1, sort=sort) }}">صفحه قبل</a>{% endif %}
+    <span class="muted">صفحه {{ page }} از {{ total_pages }}</span>
+    {% if has_next %}<a class="button ghost" href="{{ url_for('user_reports', page=page+1, sort=sort) }}">صفحه بعد</a>{% endif %}
+  </div>
+</section>
+
+<script>
+(() => {
+  const selectAll = document.getElementById('select-all-calls');
+  selectAll?.addEventListener('change', () => {
+    document.querySelectorAll('.call-checkbox').forEach((item) => { item.checked = selectAll.checked; });
+  });
+  const formatAudioTime = (value) => {
+    if (!Number.isFinite(value)) return '00:00';
+    return `${Math.floor(value / 60).toString().padStart(2, '0')}:${Math.floor(value % 60).toString().padStart(2, '0')}`;
+  };
+  const ziAudioPlayers = [];
+  document.querySelectorAll('.zi-audio-player').forEach((player) => {
+    const button = player.querySelector('.zi-audio-play');
+    const range = player.querySelector('.zi-audio-range');
+    const time = player.querySelector('.zi-audio-time');
+    const audio = new Audio();
+    audio.preload = 'none';
+    const ensureSrc = () => { if (!audio.src || audio.src === window.location.href) audio.src = player.dataset.src; };
+    button.addEventListener('click', async () => {
+      ensureSrc();
+      ziAudioPlayers.forEach((item) => {
+        if (item !== audio) { try { item.pause(); } catch (_) {} }
+      });
+      try {
+        if (audio.paused) await audio.play();
+        else audio.pause();
+      } catch (err) {
+        if (err.name !== 'AbortError') button.textContent = 'پخش';
+      }
+    });
+    audio.addEventListener('play', () => { button.textContent = 'توقف'; });
+    audio.addEventListener('pause', () => { button.textContent = 'پخش'; });
+    audio.addEventListener('ended', () => { button.textContent = 'پخش'; range.value = 0; });
+    audio.addEventListener('loadedmetadata', () => {
+      range.max = Math.floor(audio.duration || 0);
+      time.textContent = `${formatAudioTime(audio.currentTime)} / ${formatAudioTime(audio.duration)}`;
+    });
+    audio.addEventListener('timeupdate', () => {
+      range.value = Math.floor(audio.currentTime || 0);
+      time.textContent = `${formatAudioTime(audio.currentTime)} / ${formatAudioTime(audio.duration)}`;
+    });
+    range.addEventListener('input', () => {
+      ensureSrc();
+      audio.currentTime = Number(range.value || 0);
+    });
+    player._audio = audio;
+    ziAudioPlayers.push(audio);
+  });
+  document.querySelectorAll('.add-contact-button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const phone = btn.dataset.phone || '';
+      document.getElementById('dialog-contact-phone').value = phone;
+      document.getElementById('dialog-contact-phone-view').value = phone;
+      document.getElementById('dialog-contact-name').value = '';
+      document.getElementById('contact-dialog').showModal();
+    });
+  });
+  const closeContactDialog = document.getElementById('close-contact-dialog');
+  if (closeContactDialog) closeContactDialog.addEventListener('click', () => {
+    const dialog = document.getElementById('contact-dialog');
+    if (dialog) dialog.close();
+  });
+})();
+</script>
+{% endblock %}

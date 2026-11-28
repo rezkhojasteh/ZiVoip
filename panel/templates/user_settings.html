@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow settings-card">
+  <h1>تنظیمات {{ account.label }}</h1>
+  <form method="post" class="stack"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <div class="setting-item">
+      <div>
+        <strong>ضبط مکالمه</strong>
+        <p class="muted">اگر فعال باشد، فایل صوتی هر مکالمه ذخیره می‌شود.</p>
+      </div>
+      <label class="switch">
+        <input type="checkbox" name="recording_enabled" {% if account.recording_enabled %}checked{% endif %}>
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="setting-item">
+      <div>
+        <strong>ارسال پیامک تماس ورودی</strong>
+        <p class="muted">پس از هر تماس ورودی، پیامک اطلاع‌رسانی ارسال می‌شود.</p>
+      </div>
+      <label class="switch">
+        <input type="checkbox" name="sms_enabled" {% if account.sms_enabled %}checked{% endif %}>
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    {% set global_external = ivr_config.global_external if ivr_config.global_external is defined else {} %}
+    <div class="setting-panel">
+      <div class="setting-item compact">
+        <div>
+          <strong>پردازشگر خارجی برای همه تماس‌های ورودی</strong>
+          <p class="muted">اگر فعال شود، تماس‌های ورودی قبل از منوی تلفن گویا به پردازشگر خارجی می‌روند؛ در صورت عدم پاسخ یا خطا، تماس به IVR فعلی برمی‌گردد.</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" name="global_external_enabled" {% if global_external.enabled %}checked{% endif %}>
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="settings-grid">
+        <label>مقصد پردازشگر
+          <input name="global_external_sip" value="{{ global_external.external_sip or '' }}" dir="ltr" placeholder="Local/s@zi-ai-router-{{ account.number }} یا bot/sip:ai@example.com">
+        </label>
+        <label>Webhook اختیاری
+          <input name="global_external_webhook" value="{{ global_external.webhook_url or '' }}" dir="ltr" placeholder="https://example.com/call-hook">
+        </label>
+        <label>مهلت پاسخ‌دهی
+          <input name="global_external_timeout" type="number" min="10" max="300" value="{{ global_external.timeout or 60 }}">
+        </label>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <strong>راهنما</strong>
+      <p>{{ sms_guide_text }}</p>
+    </div>
+
+    <label>API Key سامانه IPPanel
+      <input name="sms_api_key" value="{{ account.sms_api_key }}" placeholder="API key">
+    </label>
+    <label>شماره ارسال‌کننده پیامک
+      <input name="sms_sender_number" value="{{ account.sms_sender_number }}" inputmode="tel" dir="ltr" placeholder="+983000xxxx">
+    </label>
+    <label>شماره موبایل ادمین
+      <input name="sms_admin_mobile" value="{{ account.sms_admin_mobile }}" inputmode="tel" dir="ltr" placeholder="+98912xxxxxxx">
+    </label>
+    <label>کد پترن
+      <input name="sms_pattern_code" value="{{ account.sms_pattern_code }}" dir="ltr" placeholder="xxxxxxxxxxxxxxx">
+    </label>
+    <p class="muted">متغیرهای لازم پترن: <code>from</code> و <code>to</code></p>
+
+    <label>رمز جدید ورود
+      <input type="password" name="new_password" placeholder="برای حفظ رمز فعلی، خالی بگذارید">
+    </label>
+
+    <p class="muted">فضای رزرو شده: {{ account.storage_limit_mb }}MB | مصرف فعلی: {{ usage }}MB</p>
+    <button class="button primary full" type="submit">ذخیره تنظیمات</button>
+  </form>
+</section>
+{% endblock %}

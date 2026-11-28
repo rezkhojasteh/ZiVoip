@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>{{ "ویرایش اکانت" if account else "ایجاد اکانت" }}</h1>
+  <p class="muted">برای شماره‌های آسیاتک، شماره خط، رمز SIP و اطلاعات WebRTC را وارد کن تا مسیرهای PJSIP، ورودی، خروجی و پنل وب ساخته شوند.</p>
+  <form method="post" class="grid"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <label>شماره
+      <input name="number" value="{{ account.number if account else '' }}" {{ "readonly" if account else "" }} required>
+    </label>
+    <label>نام نمایشی
+      <input name="label" value="{{ account.label if account else '' }}" required>
+    </label>
+    <label>یوزرنیم وب
+      <input name="web_username" value="{{ account.web_username if account else '' }}" required>
+    </label>
+    <label>پسورد وب
+      <input name="web_password_plain" placeholder="{{ 'برای حفظ رمز فعلی خالی بگذارید' if account else 'رمز ورود کاربر' }}" {% if not account %}required{% endif %}>
+    </label>
+    <label>پسورد SIP
+      <input name="sip_password" placeholder="{{ 'برای حفظ رمز فعلی خالی بگذارید' if account else 'رمز SIP' }}" {% if not account %}required{% endif %}>
+    </label>
+    <label>یوزرنیم تلفن وب
+      <input name="webrtc_username" value="{{ account.webrtc_username if account else '' }}" required>
+    </label>
+    <label>رمز تلفن وب
+      <input name="webrtc_password" placeholder="{{ 'برای حفظ رمز فعلی خالی بگذارید' if account else 'رمز WebRTC' }}" {% if not account %}required{% endif %}>
+    </label>
+    <label>فایل خوش‌آمد
+      <input name="greeting_file" value="{{ account.greeting_file if account else '' }}" required>
+    </label>
+    <label>CallerID خروجی
+      <input name="outbound_callerid" value="{{ account.outbound_callerid if account else '' }}" required>
+    </label>
+    <label>مقصد اصلی
+      <input name="primary_destination" value="{{ account.primary_destination if account else '' }}" required>
+    </label>
+    <label>مقصد دوم
+      <input name="secondary_destination" value="{{ account.secondary_destination if account else '' }}">
+    </label>
+    <label>مقصد کلید صفر
+      <input name="zero_destination" value="{{ account.zero_destination if account else '' }}">
+    </label>
+    <label>سقف فضا بر حسب MB
+      <input name="storage_limit_mb" type="number" min="1" value="{{ account.storage_limit_mb if account else 50 }}" required>
+    </label>
+    <label>محدودیت تماس همزمان
+      <input name="concurrent_call_limit" type="number" min="1" max="100" value="{{ account.concurrent_call_limit if account else 3 }}" required>
+    </label>
+    <label class="full">توضیحات
+      <textarea name="notes">{{ account.notes if account else '' }}</textarea>
+    </label>
+    <label class="toggle"><input type="checkbox" name="active" {% if not account or account.active %}checked{% endif %}> فعال بودن شماره</label>
+    <label class="toggle"><input type="checkbox" name="outbound_enabled" {% if not account or account.outbound_enabled %}checked{% endif %}> امکان تماس خروجی</label>
+    <label class="toggle"><input type="checkbox" name="recording_enabled" {% if account and account.recording_enabled %}checked{% endif %}> ضبط تماس</label>
+    <div class="full actions">
+      <button class="button primary" type="submit">ذخیره</button>
+      <a class="button ghost" href="{{ url_for('admin_dashboard') }}">بازگشت</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

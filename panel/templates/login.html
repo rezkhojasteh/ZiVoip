@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="login-card">
+  <div class="login-brand">
+    <span class="brand-mark">Zi</span>
+    <div>
+      <h1>ورود به {{ app_name }}</h1>
+      <p class="muted">پنل تماس امن و سریع</p>
+    </div>
+  </div>
+  <form method="post" class="stack"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <label>نام کاربری
+      <input name="username" required>
+    </label>
+    <label>رمز عبور
+      <input name="password" type="password" required>
+    </label>
+    <button class="button primary full" type="submit">ورود</button>
+  </form>
+</section>
+{% endblock %}

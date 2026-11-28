@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZiVoip Smart Router</title>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <link rel="stylesheet" href="{{ prefixed('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="{{ prefixed('dashboard') }}"><span class="brand-mark">Zi</span><span><strong>ZiVoip Smart Router</strong><small dir="ltr">{{ current_account or "admin" }}</small></span></a>
+      <div class="language-switch" aria-label="Language">
+        <button class="lang-option active" type="button" data-lang-switch="fa">فارسی</button>
+        <button class="lang-option" type="button" data-lang-switch="en">English</button>
+      </div>
+      <nav class="side-links">
+        {% if can_access('test') %}<a class="side-link active" href="#test">تست هوشمند</a>{% endif %}
+        {% if can_access('routes') %}<a class="side-link" href="#routes">مسیریابی</a>{% endif %}
+        {% if can_access('knowledge') %}<a class="side-link" href="#knowledge">دانش تشخیص</a>{% endif %}
+        {% if can_access('prompts') %}<a class="side-link" href="#prompts">صوت‌ها</a>{% endif %}
+        {% if can_access('accounts') %}<a class="side-link" href="#accounts">اکانت‌ها</a>{% endif %}
+        {% if can_access('requests') %}<a class="side-link" href="#requests">درخواست‌ها</a>{% endif %}
+        {% if can_access('ratings') %}<a class="side-link" href="#ratings">امتیاز اپراتورها</a>{% endif %}
+        {% if can_access('notes') %}<a class="side-link" href="#notes">یادداشت‌ها</a>{% endif %}
+        {% if can_access('reports') %}<a class="side-link" href="#reports">گزارش تماس</a>{% endif %}
+        <a class="side-link" href="{{ panel_url }}">بازگشت به پنل ZiVoip</a>
+        <a class="side-link" href="{{ prefixed('logout') }}">خروج</a>
+      </nav>
+    </aside>
+
+    <main class="content-wrap">
+      <section class="hero">
+        <div>
+          <span class="eyebrow">سامانه تلفن ثابت ابری</span>
+          <h1>داشبورد سامانه هوشمند تلفن ثابت ابری</h1>
+          <p>مدیریت مسیر تماس‌ها، درخواست‌ها، صوت‌های سیستم و گزارش‌ها در یک پنل واحد.</p>
+        </div>
+        <div class="status-stack">
+          <span class="badge">ASR: {{ 'فعال' if asr_configured else 'نیازمند نصب مدل' }}</span>
+          <span class="badge">زبان پیش‌فرض: {{ 'انگلیسی' if config.language == 'en' else 'فارسی' }}</span>
+        </div>
+      </section>
+
+      {% for message in get_flashed_messages() %}
+        <div class="flash success">{{ message }}</div>
+      {% endfor %}
+
+      {% if can_access('test') %}<section class="grid two" id="test">
+        <form class="card stack" method="post" action="{{ prefixed('test_text') }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <div class="card-head"><h2>تست متنی</h2><span class="muted">بدون تماس واقعی</span></div>
+          <textarea name="text" rows="5" placeholder="مثلا: هاستم قطع شده و دامنه بالا نمیاد"></textarea>
+          <button class="button primary" type="submit">تحلیل کن</button>
+        </form>
+
+        <form class="card stack" method="post" action="{{ prefixed('upload_audio') }}" enctype="multipart/form-data" id="voice-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <div class="card-head"><h2>تست صوتی</h2><span class="muted">میکروفون یا فایل</span></div>
+          <div class="inline-fields">
+            <label>زبان
+              <select name="language">
+                <option value="fa" {% if config.language != 'en' %}selected{% endif %}>فارسی</option>
+                <option value="en" {% if config.language == 'en' %}selected{% endif %}>English</option>
+              </select>
+            </label>
+            <label>فایل صوتی
+              <input type="file" name="audio" accept="audio/*">
+            </label>
+          </div>
+          <div class="recorder">
+            <button class="button" type="button" id="record-start">شروع ضبط</button>
+            <button class="button danger-soft" type="button" id="record-stop" disabled>توقف</button>
+            <audio id="record-preview" controls hidden></audio>
+          </div>
+          <p class="muted" id="record-state">برای تست آنلاین می‌توانید مستقیم از میکروفون مرورگر ضبط کنید.</p>
+          <button class="button primary" type="submit">ارسال صوت و تحلیل</button>
+        </form>
+
+        <div class="card phone-test" id="call-test" data-silence="{{ config.capture_settings.speech_end_silence_seconds }}" data-max="{{ config.capture_settings.max_record_seconds }}">
+          <div class="card-head"><h2>تست تماس</h2><span class="muted">بدون ارسال پیامک</span></div>
+          <div class="phone-shell">
+            <div class="phone-top">
+              <span>تماس آزمایشی</span>
+              <strong dir="ltr">{{ current_account or "-" }}</strong>
+            </div>
+            <div class="phone-screen">
+              <div class="call-led" id="call-led"></div>
+              <strong id="call-status">آماده شروع تماس</strong>
+              <p id="call-detail">بعد از شروع، صوت خوش‌آمد پخش می‌شود و پاسخ شما با میکروفون مرورگر ضبط خواهد شد.</p>
+              <div class="call-result" id="call-result" hidden></div>
+              <div class="call-confirm" id="call-confirm" hidden>
+                <button class="button primary" type="button" data-digit="1">۱ تایید</button>
+                <button class="button danger-soft" type="button" data-digit="0">۰ برگشت به IVR</button>
+              </div>
+            </div>
+            <div class="call-controls">
+              <button class="button primary" type="button" id="call-start">شروع تماس</button>
+              <button class="button danger-soft" type="button" id="call-hangup" disabled>قطع تماس</button>
+            </div>
+            <audio id="call-audio" hidden></audio>
+          </div>
+        </div>
+      </section>{% endif %}
+
+      {% if can_access('routes') %}<section class="card" id="routes">
+        <div class="card-head">
+          <div><h2>ماتریس مسیریابی سرویس × واحد</h2><p class="muted">در هر خانه چند اپراتور را با کاما یا خط جدید وارد کنید.</p></div>
+        </div>
+        <form method="post" action="{{ prefixed('settings') }}" enctype="multipart/form-data" class="stack"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <div class="settings-strip">
+            <label>حداقل اطمینان
+              <input name="min_confidence" type="number" step="0.01" min="0" max="0.99" value="{{ config.min_confidence }}">
+            </label>
+            <label>زبان پیش‌فرض
+              <select name="language">
+                <option value="fa" {% if config.language != 'en' %}selected{% endif %}>فارسی</option>
+                <option value="en" {% if config.language == 'en' %}selected{% endif %}>English</option>
+              </select>
+            </label>
+            <label>پایان گفتار بعد از سکوت
+              <input name="speech_end_silence_seconds" type="number" min="1" max="20" value="{{ config.capture_settings.speech_end_silence_seconds }}">
+            </label>
+            <label>حداکثر زمان ضبط مشکل
+              <input name="max_record_seconds" type="number" min="4" max="120" value="{{ config.capture_settings.max_record_seconds }}">
+            </label>
+            <label>انتظار شروع صحبت در Smart
+              <input name="smart_no_speech_timeout" type="number" min="5" max="180" value="{{ config.capture_settings.smart_no_speech_timeout }}">
+              <small>اگر کاربر بعد از خوش‌آمد تا این مدت جمله‌ای نگوید، Smart به IVR برمی‌گردد. حین مکالمه با اپراتور اعمال نمی‌شود.</small>
+            </label>
+            <label>بی‌فعالیتی IVR
+              <input name="ivr_no_input_timeout" type="number" min="5" max="300" value="{{ config.capture_settings.ivr_no_input_timeout }}">
+              <small>برای منوی IVR/fallback است؛ روی تماس متصل‌شده به اپراتور اثر ندارد.</small>
+            </label>
+            <label>سرعت قطع خوش‌آمد
+              <input name="barge_silence_ms" type="number" min="80" max="2000" step="10" value="{{ config.capture_settings.barge_silence_ms }}">
+              <small>میلی‌ثانیه سکوت بعد از تشخیص صحبت؛ مقدار کمتر سریع‌تر ولی حساس‌تر است.</small>
+            </label>
+            <label>حداقل زمان صحبت برای قطع خوش‌آمد
+              <input name="barge_min_talk_ms" type="number" min="30" max="1000" step="10" value="{{ config.capture_settings.barge_min_talk_ms }}">
+            </label>
+            <label class="toggle-line">
+              <input name="dtmf_stop_enabled" type="checkbox" value="1" {% if config.capture_settings.dtmf_stop_enabled %}checked{% endif %}>
+              توقف ضبط با کلید ۱
+            </label>
+            <label class="toggle-line">
+              <input name="sms_enabled" type="checkbox" value="1" {% if config.sms.enabled %}checked{% endif %}>
+              ارسال پیامک ثبت درخواست
+            </label>
+            <label>API Key سامانه IPPanel
+              <input name="sms_api_key" value="{{ config.sms.api_key }}" dir="ltr" placeholder="API key">
+            </label>
+            <label>شماره ارسال‌کننده پیامک
+              <input name="sms_sender_number" value="{{ config.sms.sender_number }}" dir="ltr" inputmode="tel" placeholder="+983000xxxx">
+            </label>
+            <label>شماره موبایل دریافت‌کننده
+              <input name="sms_admin_mobile" value="{{ config.sms.admin_mobile }}" dir="ltr" inputmode="tel" placeholder="+98912xxxxxxx">
+            </label>
+            <label>کد پترن
+              <input name="sms_pattern_code" value="{{ config.sms.pattern_code }}" dir="ltr" placeholder="pattern code">
+            </label>
+            <label>آدرس IPPanel
+              <input name="sms_base_url" value="{{ config.sms.base_url }}" dir="ltr">
+            </label>
+          </div>
+          <div class="route-cards">
+            {% for service in config.services %}
+              <details class="service-route-card" {% if loop.first %}open{% endif %}>
+                <summary><strong>{{ service.name_fa }}</strong><span>{{ service.name_en }}</span></summary>
+                <div class="route-scroll">
+                  {% for route_id in service.departments %}
+                    {% set route = config.routes[route_id] %}
+                    {% set cell = config.route_matrix[service.id][route_id] %}
+                    <div class="route-row">
+                      <div class="route-row-title">
+                        <strong>{{ route.label_fa }}</strong>
+                        <small>اگر تشخیص سیستم به {{ service.name_fa }} / {{ route.label_fa }} برسد.</small>
+                      </div>
+                      <label>اپراتورها
+                        <textarea name="route_{{ service.id }}_{{ route_id }}_operators" rows="2" dir="ltr" placeholder="هر شماره با کاما یا خط جدید">{{ cell.operators | join(', ') }}</textarea>
+                      </label>
+                      <label>روش تماس
+                        <select name="route_{{ service.id }}_{{ route_id }}_ring_mode">
+                          <option value="sequential" {% if cell.ring_mode != 'random' %}selected{% endif %}>به ترتیب</option>
+                          <option value="random" {% if cell.ring_mode == 'random' %}selected{% endif %}>تصادفی</option>
+                        </select>
+                      </label>
+                      <label>ثانیه برای هر اپراتور
+                        <input name="route_{{ service.id }}_{{ route_id }}_timeout" type="number" min="5" max="60" value="{{ cell.timeout or 10 }}">
+                      </label>
+                      <label>مدت کل تلاش
+                        <input name="route_{{ service.id }}_{{ route_id }}_retry_seconds" type="number" min="10" max="600" value="{{ cell.retry_seconds or 60 }}">
+                      </label>
+                      <div class="route-checks">
+                        <label class="toggle-line">
+                          <input name="route_{{ service.id }}_{{ route_id }}_register_request" type="checkbox" value="1" {% if cell.register_request %}checked{% endif %}>
+                          ثبت درخواست
+                        </label>
+                        <label class="toggle-line">
+                          <input name="route_{{ service.id }}_{{ route_id }}_send_request_sms" type="checkbox" value="1" {% if cell.send_request_sms %}checked{% endif %}>
+                          پیامک ثبت درخواست
+                        </label>
+                      </div>
+                      <label class="prompt-recorder" data-prompt="confirm-{{ service.id }}-{{ route_id }}">صوت تایید اختصاصی
+                        <input type="file" name="route_{{ service.id }}_{{ route_id }}_confirm_prompt" accept="audio/*">
+                        <div class="recorder compact">
+                          <button class="button prompt-start" type="button">ضبط</button>
+                          <button class="button danger-soft prompt-stop" type="button" disabled>توقف</button>
+                        </div>
+                        <audio class="prompt-preview" controls hidden></audio>
+                        <small dir="ltr">{{ cell.confirm_prompt or 'بدون فایل؛ انتقال مستقیم' }}</small>
+                        {% if cell.confirm_prompt %}
+                          <audio controls src="{{ prefixed('route_sound', service_id=service.id, department=route_id) }}"></audio>
+                        {% endif %}
+                      </label>
+                      <label class="prompt-recorder" data-prompt="request-registered-{{ service.id }}-{{ route_id }}">صوت ثبت درخواست اختصاصی
+                        <input type="file" name="route_{{ service.id }}_{{ route_id }}_request_registered_prompt" accept="audio/*">
+                        <div class="recorder compact">
+                          <button class="button prompt-start" type="button">ضبط</button>
+                          <button class="button danger-soft prompt-stop" type="button" disabled>توقف</button>
+                        </div>
+                        <audio class="prompt-preview" controls hidden></audio>
+                        <small dir="ltr">{{ cell.request_registered_prompt or 'استفاده از صوت ثبت درخواست کلی' }}</small>
+                        {% if cell.request_registered_prompt %}
+                          <audio controls src="{{ prefixed('route_sound', service_id=service.id, department=route_id, kind='request') }}"></audio>
+                        {% endif %}
+                      </label>
+                    </div>
+                  {% endfor %}
+                </div>
+              </details>
+            {% endfor %}
+          </div>
+          <button class="button primary" type="submit">ذخیره مسیریابی</button>
+        </form>
+      </section>{% endif %}
+
+      {% if can_access('knowledge') %}<section class="card" id="knowledge">
+        <div class="card-head">
+          <div><h2>دانش تشخیص</h2><p class="muted">سیستم فعلی با keyword scoring کار می‌کند. سرویس‌ها، واحدها و کلمات کلیدی را از اینجا تنظیم کنید.</p></div>
+        </div>
+        <form method="post" action="{{ prefixed('knowledge') }}" class="stack"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <div class="knowledge-grid">
+            {% for service in config.services %}
+              <article>
+                <label>نام فارسی <input name="service_{{ service.id }}_name_fa" value="{{ service.name_fa }}"></label>
+                <label>نام انگلیسی <input name="service_{{ service.id }}_name_en" value="{{ service.name_en }}"></label>
+                <label>کلمات کلیدی
+                  <textarea name="service_{{ service.id }}_keywords" rows="4">{{ service.keywords | join(', ') }}</textarea>
+                  <small>برای اهمیت بیشتر از وزن استفاده کنید: مثلا درگاه^3 یا هاست^2</small>
+                </label>
+                <div class="service-departments">
+                  <strong>واحدهای فعال این سرویس</strong>
+                  {% for dep_id, route in config.routes.items() %}
+                    <label class="toggle-line">
+                      <input type="checkbox" name="service_{{ service.id }}_department_{{ dep_id }}" value="1" {% if dep_id in service.departments %}checked{% endif %}>
+                      {{ route.label_fa }}
+                    </label>
+                  {% endfor %}
+                </div>
+                <label class="delete-check"><input type="checkbox" name="delete_service" value="{{ service.id }}"> حذف این سرویس</label>
+              </article>
+            {% endfor %}
+          </div>
+          <details class="add-box">
+            <summary>افزودن سرویس جدید</summary>
+            <div class="settings-strip">
+              <label>شناسه لاتین <input name="new_service_id" placeholder="example-hosting"></label>
+              <label>نام فارسی <input name="new_service_name_fa"></label>
+              <label>نام انگلیسی <input name="new_service_name_en"></label>
+              <label>کلمات کلیدی <textarea name="new_service_keywords" rows="2"></textarea></label>
+              <fieldset class="service-departments">
+                <legend>واحدهای فعال</legend>
+                {% for dep_id, route in config.routes.items() %}
+                  <label class="toggle-line"><input type="checkbox" name="new_service_departments" value="{{ dep_id }}" checked> {{ route.label_fa }}</label>
+                {% endfor %}
+              </fieldset>
+            </div>
+          </details>
+          <div class="knowledge-grid compact">
+            {% for dep_id, keywords in config.departments.items() %}
+              <article>
+                <label>واحد <input name="department_{{ dep_id }}_label" value="{{ config.routes[dep_id].label_fa if dep_id in config.routes else dep_id }}"></label>
+                <label>کلمات کلیدی
+                  <textarea name="department_{{ dep_id }}_keywords" rows="3">{{ keywords | join(', ') }}</textarea>
+                  <small>فرمت وزن‌دار: مالی^2، تسویه^3</small>
+                </label>
+                <label class="delete-check"><input type="checkbox" name="delete_department" value="{{ dep_id }}"> حذف این واحد</label>
+              </article>
+            {% endfor %}
+          </div>
+          <details class="add-box">
+            <summary>افزودن واحد جدید</summary>
+            <div class="settings-strip">
+              <label>شناسه لاتین <input name="new_department_id" placeholder="legal"></label>
+              <label>نام فارسی <input name="new_department_label" placeholder="حقوقی"></label>
+              <label>کلمات کلیدی <textarea name="new_department_keywords" rows="2"></textarea></label>
+            </div>
+          </details>
+          {% if keyword_suggestions %}
+            <div class="add-box">
+              <strong>پیشنهاد کلمات از تماس‌ها</strong>
+              <p class="muted">روی هر کلمه کلیک کنید تا به textarea فعال اضافه شود. برای اهمیت بیشتر بعد از اضافه شدن وزن بدهید، مثلا ^2.</p>
+              <div class="suggestion-list">
+                {% for word in keyword_suggestions %}
+                  <button class="button keyword-suggestion" type="button" data-word="{{ word }}">{{ word }}</button>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+          <button class="button primary" type="submit">ذخیره دانش تشخیص</button>
+        </form>
+      </section>{% endif %}
+
+      {% if can_access('prompts') %}<section class="card" id="prompts">
+        <div class="card-head"><h2>صوت‌های سیستم</h2><p class="muted">خوش‌آمد قبل از ضبط مشکل پخش می‌شود. صوت ثبت درخواست بعد از ثبت موفق درخواست پخش و تماس قطع می‌شود.</p></div>
+        <form method="post" action="{{ prefixed('prompts') }}" enctype="multipart/form-data" class="prompt-grid" id="prompt-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          {% for key, label in {'welcome':'خوش‌آمد', 'request_registered':'صوت ثبت درخواست', 'fallback':'صوت قبل از بازگشت به IVR', 'operator_unavailable':'صوت عدم دسترسی اپراتورها', 'survey':'صوت نظرسنجی اپراتور', 'rating_thanks':'صوت تایید امتیازدهی'}.items() %}
+            <label class="prompt-recorder" data-prompt="{{ key }}">{{ label }}
+              <input type="file" name="prompt_{{ key }}" accept="audio/*">
+              <div class="recorder compact">
+                <button class="button prompt-start" type="button">ضبط</button>
+                <button class="button danger-soft prompt-stop" type="button" disabled>توقف</button>
+              </div>
+              <audio class="prompt-preview" controls hidden></audio>
+              <small dir="ltr">{{ config.audio_prompts[key] or 'not set' }}</small>
+              {% if config.audio_prompts[key] %}
+                <audio controls src="{{ prefixed('global_sound', key=key) }}"></audio>
+              {% endif %}
+            </label>
+          {% endfor %}
+          <button class="button primary" type="submit">ذخیره صوت‌ها</button>
+        </form>
+      </section>{% endif %}
+
+      {% if can_access('accounts') %}<section class="card" id="accounts">
+        <div class="card-head"><h2>اکانت‌ها و آدرس اتصال</h2><p class="muted">این آدرس را در پردازشگر خارجی پنل اصلی یا Asterisk همان سرور وارد کنید.</p></div>
+        <div class="connection-box">
+          <label>آدرس آماده برای خط فعلی
+            <input value="{{ integration_address }}" dir="ltr" readonly>
+          </label>
+          <label>API پردازش صوت
+            <input value="{{ api_address }}" dir="ltr" readonly>
+          </label>
+        </div>
+        {% if is_admin %}
+        <p class="muted">مسیریاب هوشمند برای خط‌هایی که در پنل ZiVoip ساخته شده‌اند فعال می‌شود. کاربران همان خط با ورود به پنل، به بخش‌های مجاز این‌جا دسترسی دارند. مسیریابی، دانش تشخیص و صوت‌ها بین همه خط‌های این سرور مشترک است.</p>
+        <form method="post" action="{{ prefixed('accounts') }}" class="settings-strip"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <label>خط پنل
+            <select name="account_number" dir="ltr">
+              <option value="">—</option>
+              {% for item in panel_accounts %}
+                {% if item.number not in config.accounts|map(attribute='number')|list %}
+                  <option value="{{ item.number }}">{{ item.number }} — {{ item.label }}</option>
+                {% endif %}
+              {% endfor %}
+            </select>
+          </label>
+          <label>عنوان (اختیاری) <input name="account_label" placeholder="نام مشتری یا کسب‌وکار"></label>
+          <fieldset class="permission-box">
+            <legend>دسترسی‌های کاربران این خط</legend>
+            {% for key, label in {'test':'تست', 'routes':'مسیریابی', 'knowledge':'دانش', 'prompts':'صوت‌ها', 'requests':'درخواست‌ها', 'reports':'گزارش', 'ratings':'امتیازها', 'calls':'لاگ‌ها', 'notes':'یادداشت‌ها'}.items() %}
+              <label class="toggle-line"><input type="checkbox" name="account_permissions" value="{{ key }}" {% if key in ['test','requests','reports','ratings'] %}checked{% endif %}> {{ label }}</label>
+            {% endfor %}
+          </fieldset>
+          <button class="button primary" type="submit">فعال‌سازی</button>
+        </form>
+        {% endif %}
+        <div class="table-shell">
+          <table>
+            <thead><tr><th>عنوان</th><th>شماره</th><th>آدرس Local</th><th>دسترسی‌ها</th><th></th></tr></thead>
+            <tbody>
+              {% for account in config.accounts %}
+                <tr>
+                  <td>{{ account.label }}</td>
+                  <td dir="ltr">{{ account.number }}</td>
+                  <td dir="ltr">{{ account.local_address }}</td>
+                  <td>
+                    <form method="post" action="{{ prefixed('update_account_permissions', number=account.number) }}" class="permission-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                      {% for key, label in {'test':'تست', 'routes':'مسیریابی', 'knowledge':'دانش', 'prompts':'صوت‌ها', 'requests':'درخواست‌ها', 'reports':'گزارش', 'ratings':'امتیازها', 'calls':'لاگ‌ها', 'notes':'یادداشت‌ها'}.items() %}
+                        <label class="toggle-line"><input type="checkbox" name="permissions" value="{{ key }}" {% if key in account.permissions %}checked{% endif %}> {{ label }}</label>
+                      {% endfor %}
+                      <button class="button" type="submit">ذخیره</button>
+                    </form>
+                  </td>
+                  <td>
+                    <form method="post" action="{{ prefixed('delete_account', number=account.number) }}" onsubmit="return confirm('مسیریاب هوشمند برای این خط غیرفعال شود؟');"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                      <button class="button danger-soft" type="submit">غیرفعال</button>
+                    </form>
+                  </td>
+                </tr>
+              {% else %}
+                <tr><td colspan="5" class="muted">هنوز هیچ خطی فعال نشده است.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>{% endif %}
+
+      {% if can_access('calls') %}<section class="card" id="calls">
+        <div class="card-head">
+          <h2>آخرین تست‌ها و تماس‌ها</h2>
+          <form method="post" action="{{ prefixed('clear_logs') }}" onsubmit="return confirm('همه لاگ‌ها حذف شوند؟');"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="button danger-soft" type="submit">حذف همه لاگ‌ها</button></form>
+        </div>
+        <div class="table-shell">
+          <table>
+            <thead><tr><th>زمان</th><th>متن</th><th>سرویس</th><th>واحد</th><th>مقصد</th><th>اطمینان</th><th>نتیجه</th><th></th></tr></thead>
+            <tbody>
+              {% for call in calls %}
+                <tr>
+                  <td>{{ call.created_at[:19].replace('T', ' ') }}</td>
+                  <td>{{ call.transcript or '-' }}</td>
+                  <td>{{ call.service }}</td>
+                  <td>{{ call.department }}</td>
+                  <td dir="ltr">{{ call.destination }}</td>
+                  <td>{{ '%.2f'|format(call.confidence) }}</td>
+                  <td>{{ 'اتصال' if call.routed else 'fallback' }}</td>
+                  <td><form method="post" action="{{ prefixed('delete_log', call_id=call.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="button danger-soft" type="submit">حذف</button></form></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>{% endif %}
+
+      {% if can_access('requests') %}<section class="card" id="requests">
+        <div class="card-head">
+          <div><h2>درخواست‌ها</h2><p class="muted">درخواست‌های ثبت‌شده همراه با صوت، متن و واحد تشخیص‌داده‌شده.</p></div>
+          <form method="post" action="{{ prefixed('clear_requests') }}" onsubmit="return confirm('همه درخواست‌ها حذف شوند؟');"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="button danger-soft" type="submit">حذف همه درخواست‌ها</button></form>
+        </div>
+        <div class="table-shell">
+          <table>
+            <thead><tr><th>زمان</th><th>تماس‌گیرنده</th><th>متن</th><th>سرویس</th><th>واحد</th><th>پیامک</th><th>صوت</th><th></th></tr></thead>
+            <tbody>
+              {% for item in requests %}
+                <tr>
+                  <td>{{ item.created_at[:19].replace('T', ' ') }}</td>
+                  <td dir="ltr">{{ item.caller or '-' }}</td>
+                  <td>{{ item.transcript or item.summary or '-' }}</td>
+                  <td>{{ item.service_label or item.service }}</td>
+                  <td>{{ item.department_label or item.department }}</td>
+                  <td>{{ 'ارسال شد' if item.sms_sent else '-' }}</td>
+                  <td>{% if item.audio_path %}<audio controls src="{{ prefixed('request_audio', request_id=item.id) }}"></audio>{% else %}-{% endif %}</td>
+                  <td><form method="post" action="{{ prefixed('delete_request', request_id=item.id) }}" onsubmit="return confirm('این درخواست حذف شود؟');"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="button danger-soft" type="submit">حذف</button></form></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>{% endif %}
+
+      {% if can_access('ratings') %}<section class="card" id="ratings">
+        <div class="card-head"><div><h2>امتیاز اپراتورها</h2><p class="muted">بعد از مکالمه، صوت نظرسنجی پخش می‌شود و کاربر با کلیدهای ۱ تا ۵ امتیاز می‌دهد.</p></div></div>
+        <div class="table-shell compact-table">
+          <table>
+            <thead><tr><th>اپراتور</th><th>میانگین</th><th>تعداد امتیاز</th></tr></thead>
+            <tbody>
+              {% for row in rating_summary %}
+                <tr>
+                  <td dir="ltr">{{ row.operator_number }}</td>
+                  <td>{{ '%.2f'|format(row.average_rating or 0) }}</td>
+                  <td>{{ row.rating_count }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="table-shell compact-table">
+          <table>
+            <thead><tr><th>زمان</th><th>تماس‌گیرنده</th><th>اپراتور</th><th>سرویس</th><th>واحد</th><th>امتیاز</th></tr></thead>
+            <tbody>
+              {% for item in recent_ratings %}
+                <tr>
+                  <td>{{ item.created_at[:19].replace('T', ' ') }}</td>
+                  <td dir="ltr">{{ item.caller or '-' }}</td>
+                  <td dir="ltr">{{ item.operator_number }}</td>
+                  <td>{{ item.service }}</td>
+                  <td>{{ item.department }}</td>
+                  <td>{{ item.rating }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>{% endif %}
+
+      {% if can_access('notes') %}<section class="card" id="notes">
+        <div class="card-head"><h2>یادداشت‌ها</h2><p class="muted">یادداشت‌های پژوهشی، تصمیم‌های فنی، ایده‌های بهبود و نکات ارائه پروژه.</p></div>
+        <form method="post" action="{{ prefixed('add_note') }}" class="stack"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <div class="settings-strip">
+            <label>عنوان <input name="title" placeholder="مثلا معیار ارزیابی"></label>
+            <label>متن یادداشت <textarea name="body" rows="3"></textarea></label>
+          </div>
+          <button class="button primary" type="submit">افزودن یادداشت</button>
+        </form>
+        <div class="note-list">
+          {% for note in notes %}
+            <article>
+              <div>
+                <strong>{{ note.title }}</strong>
+                <small>{{ note.created_at[:19].replace('T', ' ') }}</small>
+              </div>
+              <p>{{ note.body }}</p>
+              <form method="post" action="{{ prefixed('delete_note', note_id=note.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="button danger-soft" type="submit">حذف</button></form>
+            </article>
+          {% endfor %}
+        </div>
+      </section>{% endif %}
+
+      {% if can_access('reports') %}<section class="card" id="reports">
+        <div class="card-head">
+          <div><h2>گزارش تماس</h2><p class="muted">متن استخراج‌شده، تشخیص نهایی، مقصد و وضعیت انتقال.</p></div>
+          <form method="post" action="{{ prefixed('clear_reports') }}" onsubmit="return confirm('همه گزارش‌های تماس حذف شوند؟');"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="button danger-soft" type="submit">حذف همه گزارش‌ها</button></form>
+        </div>
+        <div class="report-list">
+          {% for call in report_calls %}
+            <article>
+              <div><strong>{{ call.service }} / {{ call.department }}</strong><small>{{ call.created_at[:19].replace('T', ' ') }}</small></div>
+              <p>{{ call.summary or call.transcript or 'متنی ثبت نشده است.' }}</p>
+              <div class="report-meta">
+                <span dir="ltr">{{ call.caller or '-' }}</span>
+                <span dir="ltr">{{ call.destination or '-' }}</span>
+                <span>{{ 'منتقل شد' if call.routed else 'fallback' }}</span>
+                <span>{{ '%.2f'|format(call.confidence) }}</span>
+                {% if call.audio_path %}<a href="{{ prefixed('call_audio', call_id=call.id) }}">صوت تماس</a>{% endif %}
+                <form method="post" action="{{ prefixed('delete_report', call_id=call.id) }}" onsubmit="return confirm('این گزارش حذف شود؟');"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="button danger-soft" type="submit">حذف</button></form>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </section>{% endif %}
+    </main>
+  </div>
+  <script src="{{ prefixed('static', filename='i18n.js') }}"></script>
+  <script src="{{ prefixed('static', filename='recorder.js') }}"></script>
+</body>
+</html>

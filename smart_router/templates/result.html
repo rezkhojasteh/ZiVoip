@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>نتیجه تست</title>
+  <link rel="stylesheet" href="{{ prefixed('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>نتیجه تحلیل</h1>
+        <p>{{ result.summary }}</p>
+      </div>
+      <a href="/smart-router/">بازگشت</a>
+    </header>
+    <section class="panel">
+      <dl>
+        <dt>متن</dt><dd>{{ result.text or '-' }}</dd>
+        <dt>سرویس</dt><dd>{{ result.service_label }}</dd>
+        <dt>واحد</dt><dd>{{ result.department_label }}</dd>
+        <dt>مقصد</dt><dd dir="ltr">{{ result.destination or 'تنظیم نشده' }}</dd>
+        <dt>اطمینان</dt><dd>{{ result.confidence }}</dd>
+        <dt>رفتار تماس</dt><dd>{{ 'اتصال مستقیم' if result.should_route else 'بازگشت به IVR فعلی' }}</dd>
+      </dl>
+      {% if result.asr %}
+        <pre dir="ltr">{{ result.asr | tojson(indent=2) }}</pre>
+      {% endif %}
+    </section>
+  </main>
+  <script src="{{ prefixed('static', filename='i18n.js') }}"></script>
+</body>
+</html>

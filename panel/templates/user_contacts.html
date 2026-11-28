@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="contacts-page">
+  <article class="card contact-create-card">
+    <div class="card-head">
+      <div>
+        <h1>مخاطبین {{ account.label }}</h1>
+        <p class="muted">نام، شماره و یادداشت‌های مهم هر مخاطب را همین‌جا نگه دار.</p>
+      </div>
+    </div>
+    <form method="post" class="contact-create-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <label>نام
+        <input name="name" required placeholder="نام مخاطب">
+      </label>
+      <label>شماره
+        <input name="phone" required inputmode="tel" dir="ltr" placeholder="09123456789">
+      </label>
+      <label class="wide">یادداشت
+        <textarea name="notes" placeholder="موضوع، سابقه، توضیح تماس یا نکات پیگیری"></textarea>
+      </label>
+      <button class="button primary" type="submit">ذخیره مخاطب</button>
+    </form>
+  </article>
+
+  <article class="card">
+    <div class="card-head">
+      <div>
+        <h2>دفترچه تلفن</h2>
+        <p class="muted">{{ contacts|length }} مخاطب نمایش داده شده</p>
+      </div>
+      <form method="get" action="{{ url_for('user_contacts') }}" class="contact-search compact live-contact-search" data-target="#contact-card-grid">
+        <input name="q" value="{{ query }}" placeholder="جستجو در نام، شماره یا یادداشت" autocomplete="off">
+      </form>
+    </div>
+
+    <div class="contact-card-grid" id="contact-card-grid">
+      {% for contact in contacts %}
+        <details class="contact-edit-card">
+          <summary>
+            <span>
+              <strong>{{ contact.name }}</strong>
+              <small class="ltr">{{ contact.phone }}</small>
+            </span>
+            <span class="muted">{{ "ویرایش" }}</span>
+          </summary>
+          <form method="post" class="contact-edit-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="contact_id" value="{{ contact.id }}">
+            <label>نام
+              <input name="name" value="{{ contact.name }}" required>
+            </label>
+            <label>شماره
+              <input name="phone" value="{{ contact.phone }}" inputmode="tel" dir="ltr" required>
+            </label>
+            <label class="wide">یادداشت
+              <textarea name="notes" placeholder="یادداشت مخاطب">{{ contact.notes }}</textarea>
+            </label>
+            <div class="row-actions">
+              <button class="button primary small" type="submit">ذخیره</button>
+              <button class="button danger-soft small" type="submit" formaction="{{ url_for('delete_contact', contact_id=contact.id) }}" onclick="return confirm('مخاطب حذف شود؟');">حذف</button>
+              <button class="button ghost small" type="submit" formaction="{{ url_for('user_outgoing') }}" name="destination" value="{{ contact.phone }}">تماس</button>
+            </div>
+          </form>
+        </details>
+      {% else %}
+        <p class="muted">مخاطبی برای نمایش نیست.</p>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="card-head">
+      <div>
+        <h2>افزودن از آخرین تماس‌ها</h2>
+        <p class="muted">شماره‌های ناشناس، صفحه‌بندی شده و آماده ذخیره هستند.</p>
+      </div>
+      <span class="muted">صفحه {{ recent_page }} از {{ recent_total_pages }}</span>
+    </div>
+    <div class="recent-contact-list">
+      {% for call in recent_calls %}
+        <form method="post" action="{{ url_for('user_contact_from_call') }}" class="recent-contact-row"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="phone" value="{{ call.candidate_number }}">
+          <div class="recent-call-meta">
+            <strong class="ltr">{{ call.candidate_number }}</strong>
+            <span>{{ call.direction_label }} | {{ call.time_display }}</span>
+          </div>
+          <input name="name" placeholder="نام مخاطب" required>
+          <input name="notes" placeholder="یادداشت">
+          <button class="button small ghost" type="submit">افزودن</button>
+        </form>
+      {% else %}
+        <p class="muted">شماره ناشناسی برای پیشنهاد وجود ندارد.</p>
+      {% endfor %}
+    </div>
+    <div class="pager">
+      {% if recent_has_prev %}<a class="button ghost" href="{{ url_for('user_contacts', q=query, recent_page=recent_page-1) }}">صفحه قبل</a>{% endif %}
+      {% if recent_has_next %}<a class="button ghost" href="{{ url_for('user_contacts', q=query, recent_page=recent_page+1) }}">صفحه بعد</a>{% endif %}
+    </div>
+  </article>
+</section>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+{% set ivr_upload_url = url_for('admin_ivr_upload', number=account.number) %}
+{% include "_ivr_builder.html" %}
+{% endblock %}

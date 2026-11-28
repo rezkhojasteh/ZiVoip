@@ -1,0 +1,334 @@
+
+<section class="card ivr-simple-card">
+  <div class="card-head">
+    <div>
+      <h1>تلفن گویا {{ account.label }}</h1>
+      <p class="muted">کلیدها را ساده تعریف کن: اپراتور، انتقال به منو، یا پردازشگر خارجی.</p>
+    </div>
+    <button class="button ghost" type="button" id="add-menu">منوی جدید</button>
+  </div>
+
+  <form method="post" id="ivr-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="ivr_config_json" id="ivr-config-json" value="{{ ivr_config_json }}">
+    <div class="ivr-global-options">
+      <label class="check-line">
+        <input type="checkbox" id="survey-enabled">
+        پخش نظرسنجی بعد از پاسخ اپراتور
+      </label>
+      <label>
+        قطع تماس در بی‌فعالیتی IVR
+        <input type="number" id="no-input-timeout" min="5" max="300" value="60">
+        <small class="muted">فقط وقتی تماس‌گیرنده داخل منوی IVR هیچ کلیدی نزند اعمال می‌شود؛ حین مکالمه با اپراتور اثر ندارد.</small>
+      </label>
+    </div>
+    <div class="ivr-simple-layout">
+      <aside class="ivr-menu-tabs" id="ivr-menu-tabs"></aside>
+      <div class="ivr-menu-editor" id="ivr-menu-editor"></div>
+    </div>
+    <div class="row-actions">
+      <button class="button primary" type="submit">ذخیره تلفن گویا</button>
+      <button class="button ghost" type="button" id="add-route">افزودن کلید</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>فایل‌های عمومی تماس</h2>
+    <p class="muted">این فایل‌ها مستقل از منوها هستند و روی کل تماس ورودی اثر می‌گذارند.</p>
+  </div>
+  <div class="audio-upload-grid system-audio-grid">
+    <div class="audio-upload-card important-audio-card">
+      <strong>صوت عدم دسترسی اپراتورها</strong>
+      <p class="muted">اگر اپراتورها بعد از تعداد تلاش مشخص‌شده پاسخ ندهند، این فایل پخش می‌شود و تماس قطع می‌شود.</p>
+      <form class="stack" action="{{ ivr_upload_url }}" method="post" enctype="multipart/form-data"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="menu_id" value="_system">
+        <input type="hidden" name="kind" value="unavailable">
+        {% if system_audio.unavailable_exists %}<audio controls src="{{ system_audio.unavailable_url }}"></audio>{% endif %}
+        <input type="file" name="audio_file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac,.aac" required>
+        <button class="button ghost" type="submit">آپلود عدم دسترسی</button>
+      </form>
+    </div>
+    <div class="audio-upload-card important-audio-card survey-upload-card">
+      <strong>صوت نظرسنجی</strong>
+      <p class="muted">بعد از پاسخ اپراتور، این فایل پخش می‌شود و تماس‌گیرنده امتیاز ۱ تا ۵ را وارد می‌کند.</p>
+      <form class="stack" action="{{ ivr_upload_url }}" method="post" enctype="multipart/form-data"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="menu_id" value="_system">
+        <input type="hidden" name="kind" value="survey">
+        {% if system_audio.survey_exists %}<audio controls src="{{ system_audio.survey_url }}"></audio>{% endif %}
+        <input type="file" name="audio_file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac,.aac" required>
+        <button class="button ghost" type="submit">آپلود نظرسنجی</button>
+      </form>
+    </div>
+    <div class="audio-upload-card important-audio-card survey-upload-card">
+      <strong>صوت تایید امتیازدهی</strong>
+      <p class="muted">بعد از ثبت امتیاز کاربر، این فایل پخش می‌شود و تماس قطع می‌شود.</p>
+      <form class="stack" action="{{ ivr_upload_url }}" method="post" enctype="multipart/form-data"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="menu_id" value="_system">
+        <input type="hidden" name="kind" value="survey_thanks">
+        {% if system_audio.survey_thanks_exists %}<audio controls src="{{ system_audio.survey_thanks_url }}"></audio>{% endif %}
+        <input type="file" name="audio_file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac,.aac" required>
+        <button class="button ghost" type="submit">آپلود تایید امتیاز</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>فایل‌های صوتی منوها</h2>
+    <p class="muted">برای هر منو خوش‌آمد و موسیقی انتظار جداگانه قابل بارگذاری است.</p>
+  </div>
+  <div class="audio-upload-grid">
+    {% for menu in menu_assets %}
+      <article class="ivr-details menu-audio-card">
+        <div class="menu-audio-head">
+          <strong>{{ menu.title }}</strong>
+          <span class="muted">{{ menu.id }}</span>
+        </div>
+        <div class="stack">
+          <form class="stack audio-upload-card" action="{{ ivr_upload_url }}" method="post" enctype="multipart/form-data"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="menu_id" value="{{ menu.id }}">
+            <input type="hidden" name="kind" value="welcome">
+            <strong>خوش‌آمد</strong>
+            {% if menu.welcome_exists %}<audio controls src="{{ menu.welcome_url }}"></audio>{% endif %}
+            <input type="file" name="audio_file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac,.aac" required>
+            <button class="button ghost" type="submit">آپلود خوش‌آمد</button>
+          </form>
+          <form class="stack audio-upload-card" action="{{ ivr_upload_url }}" method="post" enctype="multipart/form-data"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="menu_id" value="{{ menu.id }}">
+            <input type="hidden" name="kind" value="hold">
+            <strong>موسیقی انتظار</strong>
+            {% if menu.hold_exists %}<audio controls src="{{ menu.hold_url }}"></audio>{% endif %}
+            <input type="file" name="audio_file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac,.aac" required>
+            <button class="button ghost" type="submit">آپلود انتظار</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<script>
+(() => {
+  const hidden = document.getElementById('ivr-config-json');
+  const tabs = document.getElementById('ivr-menu-tabs');
+  const editor = document.getElementById('ivr-menu-editor');
+  const form = document.getElementById('ivr-form');
+  const surveyEnabled = document.getElementById('survey-enabled');
+  const noInputTimeout = document.getElementById('no-input-timeout');
+  let state = JSON.parse(hidden.value || '{}');
+  if (!state.menus || !state.menus.length) state = { version: 1, default_menu_id: 'main', time_rules: [], survey: { enabled: false }, menus: [{ id: 'main', title: 'منوی اصلی', entries: [] }] };
+  if (!state.survey || typeof state.survey !== 'object') state.survey = { enabled: false };
+  if (!state.no_input_timeout) state.no_input_timeout = 60;
+  surveyEnabled.checked = !!state.survey.enabled;
+  noInputTimeout.value = Number(state.no_input_timeout || 60);
+  let activeMenuId = state.default_menu_id || state.menus[0].id;
+
+  const esc = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const activeMenu = () => state.menus.find((menu) => menu.id === activeMenuId) || state.menus[0];
+  const sync = () => { hidden.value = JSON.stringify(state); };
+  const menuOptions = (selected = '') => state.menus.map((menu) => `<option value="${esc(menu.id)}" ${menu.id === selected ? 'selected' : ''}>${esc(menu.title)}</option>`).join('');
+  const allowedDigits = ['0','1','2','3','4','5','6','7','8','9'];
+  const normalizeDigit = (value = '') => String(value).replace(/[۰-۹٠-٩]/g, (digit) => ({'۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'}[digit] || digit)).replace(/\D/g, '').slice(0, 1);
+  const usedDigitsFor = (skipIndex = -1) => new Set((activeMenu().entries || []).map((item, index) => index === skipIndex ? '' : normalizeDigit(item.digit)).filter(Boolean));
+  const digitOptions = (selected = '', used = new Set()) => {
+    const current = normalizeDigit(selected);
+    return allowedDigits.map((digit) => `<option value="${digit}" ${digit === current ? 'selected' : ''} ${used.has(digit) && digit !== current ? 'disabled' : ''}>کلید ${digit}</option>`).join('');
+  };
+  const sanitizeMenuDigits = (menu) => {
+    const used = new Set();
+    (menu.entries || []).forEach((entry) => {
+      const current = normalizeDigit(entry.digit);
+      if (current && !used.has(current)) {
+        entry.digit = current;
+        used.add(current);
+        return;
+      }
+      const replacement = allowedDigits.find((digit) => !used.has(digit));
+      entry.digit = replacement || '';
+      if (replacement) used.add(replacement);
+    });
+  };
+
+  const routeTemplate = (entry, index) => `
+    <article class="ivr-route-card" data-index="${index}">
+      <div class="ivr-route-head">
+        <label>کلید
+          <select class="route-digit">${digitOptions(entry.digit || '', usedDigitsFor(index))}</select>
+        </label>
+        <label>نوع مسیر
+          <select class="route-action">
+            <option value="operator" ${entry.action === 'operator' ? 'selected' : ''}>تماس با اپراتورها</option>
+            <option value="menu" ${entry.action === 'menu' ? 'selected' : ''}>انتقال به منوی دیگر</option>
+            <option value="external" ${entry.action === 'external' ? 'selected' : ''}>پردازشگر خارجی</option>
+          </select>
+        </label>
+        <button class="button tiny danger-soft remove-route" type="button">حذف</button>
+      </div>
+      <div class="route-fields operator-fields">
+        <label class="wide">شماره اپراتورها
+          <input class="route-numbers" value="${esc((entry.operator_numbers || []).join(', '))}" dir="ltr" placeholder="0912..., 0935..., 021...">
+        </label>
+        <label>ترتیب تماس
+          <select class="route-ring-mode">
+            <option value="sequential" ${entry.ring_mode !== 'random' ? 'selected' : ''}>به ترتیب</option>
+            <option value="random" ${entry.ring_mode === 'random' ? 'selected' : ''}>تصادفی</option>
+          </select>
+        </label>
+        <label>زمان هر شماره
+          <input class="route-timeout" type="number" min="5" max="60" value="${esc(entry.ring_timeout || 30)}">
+        </label>
+        <label>مدت کل تلاش (ثانیه)
+          <input class="route-retry-seconds" type="number" min="5" max="600" value="${esc(entry.retry_seconds || ((entry.operator_attempts || 1) * (entry.ring_timeout || 30)) || 60)}">
+        </label>
+      </div>
+      <div class="route-fields menu-fields">
+        <label>منوی مقصد
+          <select class="route-menu">${menuOptions(entry.target_menu_id || state.default_menu_id)}</select>
+        </label>
+      </div>
+      <div class="route-fields external-fields">
+        <label class="wide">SIP مقصد برای پردازش صدای زنده
+          <input class="route-external-sip" value="${esc(entry.external_sip || '')}" dir="ltr" placeholder="bot/sip:ai@example.com">
+        </label>
+        <label class="wide">Webhook اختیاری برای metadata
+          <input class="route-webhook" value="${esc(entry.webhook_url || '')}" dir="ltr" placeholder="https://example.com/call-hook">
+        </label>
+      </div>
+    </article>`;
+
+  const render = () => {
+    const menu = activeMenu();
+    sanitizeMenuDigits(menu);
+    tabs.innerHTML = state.menus.map((item) => `
+      <button type="button" class="ivr-menu-tab ${item.id === menu.id ? 'active' : ''}" data-menu-id="${esc(item.id)}">
+        <strong>${esc(item.title)}</strong>
+        <small>${item.id === state.default_menu_id ? 'شروع تماس' : esc(item.id)}</small>
+      </button>
+    `).join('');
+    editor.innerHTML = `
+      <div class="ivr-menu-title-row">
+        <label>نام منو
+          <input id="active-menu-title" value="${esc(menu.title)}">
+        </label>
+        <label class="check-line">
+          <input type="checkbox" id="default-menu-check" ${menu.id === state.default_menu_id ? 'checked' : ''}>
+          منوی شروع تماس باشد
+        </label>
+        <button class="button danger-soft" type="button" id="delete-menu" ${state.menus.length <= 1 || menu.id === state.default_menu_id ? 'disabled' : ''}>حذف منو</button>
+      </div>
+      <div class="ivr-routes">${(menu.entries || []).map(routeTemplate).join('') || '<p class="muted">هنوز کلیدی تعریف نشده است.</p>'}</div>
+    `;
+    editor.querySelectorAll('.ivr-route-card').forEach(updateRouteVisibility);
+    sync();
+  };
+
+  const addRoute = () => {
+    readEditor();
+    const used = usedDigitsFor();
+    const digit = allowedDigits.find((item) => !used.has(item));
+    if (!digit) {
+      alert('همه کلیدهای 0 تا 9 برای این منو استفاده شده‌اند.');
+      return;
+    }
+    activeMenu().entries.push({
+      id: `entry-${Date.now()}`,
+      digit,
+      action: 'operator',
+      target_menu_id: state.default_menu_id,
+      operator_numbers: [],
+      external_sip: '',
+      webhook_url: '',
+      ring_mode: 'sequential',
+      ring_timeout: 30,
+      retry_seconds: 60,
+      operator_attempts: 1
+    });
+    render();
+  };
+
+  function updateRouteVisibility(card) {
+    const action = card.querySelector('.route-action')?.value || 'operator';
+    const operatorFields = card.querySelector('.operator-fields');
+    const menuFields = card.querySelector('.menu-fields');
+    const externalFields = card.querySelector('.external-fields');
+    operatorFields.hidden = action !== 'operator';
+    menuFields.hidden = action !== 'menu';
+    externalFields.hidden = action !== 'external';
+    operatorFields.style.display = action === 'operator' ? 'grid' : 'none';
+    menuFields.style.display = action === 'menu' ? 'grid' : 'none';
+    externalFields.style.display = action === 'external' ? 'grid' : 'none';
+  }
+
+  function readEditor() {
+    const menu = activeMenu();
+    const titleInput = document.getElementById('active-menu-title');
+    if (titleInput) menu.title = titleInput.value.trim() || menu.id;
+    if (document.getElementById('default-menu-check')?.checked) state.default_menu_id = menu.id;
+    menu.entries = [...editor.querySelectorAll('.ivr-route-card')].map((card, index) => ({
+      id: activeMenu().entries[index]?.id || `entry-${Date.now()}-${index}`,
+      digit: normalizeDigit(card.querySelector('.route-digit').value),
+      action: card.querySelector('.route-action').value,
+      target_menu_id: card.querySelector('.route-menu').value,
+      operator_numbers: card.querySelector('.route-numbers').value.split(',').map((item) => item.trim()).filter(Boolean),
+      external_sip: card.querySelector('.route-external-sip').value.trim(),
+      webhook_url: card.querySelector('.route-webhook').value.trim(),
+      ring_mode: card.querySelector('.route-ring-mode').value,
+      ring_timeout: Number(card.querySelector('.route-timeout').value || 30),
+      retry_seconds: Number(card.querySelector('.route-retry-seconds').value || 60),
+      operator_attempts: Math.max(1, Math.ceil(Number(card.querySelector('.route-retry-seconds').value || 60) / Math.max(1, Number(card.querySelector('.route-timeout').value || 30))))
+    }));
+    state.survey = { enabled: !!surveyEnabled.checked };
+    state.no_input_timeout = Math.max(5, Math.min(Number(noInputTimeout.value || 60), 300));
+    sync();
+  }
+
+  tabs.addEventListener('click', (event) => {
+    const button = event.target.closest('.ivr-menu-tab');
+    if (!button) return;
+    readEditor();
+    activeMenuId = button.dataset.menuId;
+    render();
+  });
+  editor.addEventListener('input', sync);
+  editor.addEventListener('change', (event) => {
+    const card = event.target.closest('.ivr-route-card');
+    if (card) updateRouteVisibility(card);
+    readEditor();
+    if (event.target.classList.contains('route-digit')) render();
+  });
+  editor.addEventListener('click', (event) => {
+    if (event.target.closest('#delete-menu')) {
+      const menu = activeMenu();
+      if (state.menus.length <= 1 || menu.id === state.default_menu_id) return;
+      if (!confirm('این منو و مسیرهای داخل آن حذف شود؟')) return;
+      state.menus = state.menus.filter((item) => item.id !== menu.id);
+      state.menus.forEach((item) => {
+        item.entries = (item.entries || []).filter((entry) => entry.target_menu_id !== menu.id);
+      });
+      activeMenuId = state.default_menu_id || state.menus[0].id;
+      render();
+      return;
+    }
+    const button = event.target.closest('.remove-route');
+    if (!button) return;
+    const card = button.closest('.ivr-route-card');
+    card.remove();
+    readEditor();
+    render();
+  });
+  document.getElementById('add-route').addEventListener('click', addRoute);
+  document.getElementById('add-menu').addEventListener('click', () => {
+    readEditor();
+    const id = `menu-${Date.now()}`;
+    state.menus.push({ id, title: `منوی ${state.menus.length + 1}`, entries: [] });
+    activeMenuId = id;
+    render();
+  });
+  surveyEnabled.addEventListener('change', readEditor);
+  noInputTimeout.addEventListener('input', readEditor);
+  form.addEventListener('submit', readEditor);
+  render();
+})();
+</script>

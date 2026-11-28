@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="grid-two">
+  <article class="card">
+    <h1>همکار جدید</h1>
+    <form method="post" class="stack"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <label>نام نمایشی
+        <input name="display_name" required placeholder="نام همکار">
+      </label>
+      <label>نام کاربری
+        <input name="username" required dir="ltr" placeholder="agent1">
+      </label>
+      <label>رمز عبور
+        <input name="password_plain" required placeholder="رمز عبور">
+      </label>
+      <label class="check-line"><input type="checkbox" name="active" checked> فعال</label>
+      <div class="permission-grid">
+        <label><input type="checkbox" name="perm_calls" checked> تماس</label>
+        <label><input type="checkbox" name="perm_reports"> گزارش‌ها</label>
+        <label><input type="checkbox" name="perm_contacts" checked> مخاطبین</label>
+        <label><input type="checkbox" name="perm_ivr"> تلفن گویا</label>
+        <label><input type="checkbox" name="perm_settings"> تنظیمات</label>
+        <label><input type="checkbox" name="perm_colleagues"> همکاران</label>
+      </div>
+      <button class="button primary" type="submit">ساخت همکار</button>
+    </form>
+  </article>
+
+  <article class="card">
+    <div class="card-head">
+      <h2>همکاران {{ account.label }}</h2>
+      <span class="muted">{{ colleagues|length }} نفر</span>
+    </div>
+    <div class="colleague-list">
+      {% for item in colleagues %}
+        {% set colleague = item.row %}
+        {% set p = item.permissions %}
+        <details class="ivr-details">
+          <summary>
+            <strong>{{ colleague.display_name }}</strong>
+            <span class="muted">{{ "فعال" if colleague.active else "غیرفعال" }} | {{ colleague.username }}</span>
+          </summary>
+          <form method="post" class="stack ivr-details-body"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="colleague_id" value="{{ colleague.id }}">
+            <label>نام نمایشی <input name="display_name" value="{{ colleague.display_name }}" required></label>
+            <label>نام کاربری <input name="username" value="{{ colleague.username }}" required dir="ltr"></label>
+            <label>رمز جدید <input name="password_plain" placeholder="برای حفظ رمز فعلی خالی بگذارید"></label>
+            <label class="check-line"><input type="checkbox" name="active" {% if colleague.active %}checked{% endif %}> فعال</label>
+            <div class="permission-grid">
+              <label><input type="checkbox" name="perm_calls" {% if p.calls %}checked{% endif %}> تماس</label>
+              <label><input type="checkbox" name="perm_reports" {% if p.reports %}checked{% endif %}> گزارش‌ها</label>
+              <label><input type="checkbox" name="perm_contacts" {% if p.contacts %}checked{% endif %}> مخاطبین</label>
+              <label><input type="checkbox" name="perm_ivr" {% if p.ivr %}checked{% endif %}> تلفن گویا</label>
+              <label><input type="checkbox" name="perm_settings" {% if p.settings %}checked{% endif %}> تنظیمات</label>
+              <label><input type="checkbox" name="perm_colleagues" {% if p.colleagues %}checked{% endif %}> همکاران</label>
+            </div>
+            <div class="row-actions">
+              <button class="button primary" type="submit">ذخیره</button>
+              <button class="button danger-soft" type="submit" formaction="{{ url_for('delete_colleague', colleague_id=colleague.id) }}" onclick="return confirm('همکار حذف شود؟');">حذف</button>
+            </div>
+          </form>
+        </details>
+      {% else %}
+        <p class="muted">هنوز همکاری ساخته نشده است.</p>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+{% endblock %}

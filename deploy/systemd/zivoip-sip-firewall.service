@@ -1,0 +1,14 @@
+[Unit]
+Description=ZiVoip - accept SIP (UDP 5060) only from the trunk provider
+After=network-online.target
+Wants=network-online.target
+Before=asterisk.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/zivoip/zivoip.env
+ExecStart=/usr/local/sbin/zivoip-sip-firewall
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="dashboard-call-grid">
+{% if has_permission('calls') %}
+  <article class="phone-card">
+    <div class="phone-head">
+      <div>
+        <h1>{{ account.label }}</h1>
+        <p class="muted ltr">{{ account.number }}</p>
+      </div>
+      <div id="connection-badge" class="badge status" data-tone="warning">در حال اتصال</div>
+    </div>
+
+    <div class="phone-stage stack">
+      <label class="phone-field">شماره مقصد
+        <input id="destination-input" name="destination" inputmode="tel" autocomplete="off" dir="ltr" placeholder="09123456789" required>
+      </label>
+      <div id="call-status" class="call-status" data-tone="idle">در حال آماده‌سازی...</div>
+      <button class="button ghost full" type="button" id="reconnect-button" hidden>اتصال مجدد</button>
+      <aside class="contact-note-panel" id="contact-note-panel" hidden>
+        <div class="contact-note-head">
+          <div>
+            <strong id="active-contact-name"></strong>
+            <span class="muted ltr" id="active-contact-phone"></span>
+          </div>
+          <div class="row-actions">
+            <button class="button tiny ghost" type="button" id="save-contact-notes">ذخیره یادداشت</button>
+            <button class="button tiny ghost" type="button" id="close-contact-notes" title="بستن یادداشت" aria-label="بستن یادداشت">×</button>
+          </div>
+        </div>
+        <textarea id="active-contact-notes" placeholder="یادداشت‌های این مخاطب"></textarea>
+      </aside>
+
+      <div class="dialer">
+        <button type="button" class="dial-key" data-value="1"><strong>1</strong></button>
+        <button type="button" class="dial-key" data-value="2"><strong>2</strong><span>ABC</span></button>
+        <button type="button" class="dial-key" data-value="3"><strong>3</strong><span>DEF</span></button>
+        <button type="button" class="dial-key" data-value="4"><strong>4</strong><span>GHI</span></button>
+        <button type="button" class="dial-key" data-value="5"><strong>5</strong><span>JKL</span></button>
+        <button type="button" class="dial-key" data-value="6"><strong>6</strong><span>MNO</span></button>
+        <button type="button" class="dial-key" data-value="7"><strong>7</strong><span>PQRS</span></button>
+        <button type="button" class="dial-key" data-value="8"><strong>8</strong><span>TUV</span></button>
+        <button type="button" class="dial-key" data-value="9"><strong>9</strong><span>WXYZ</span></button>
+        <button type="button" class="dial-key" data-value="*"><strong>*</strong></button>
+        <button type="button" class="dial-key" data-value="0"><strong>0</strong><span>+</span></button>
+        <button type="button" class="dial-key" data-value="#"><strong>#</strong></button>
+      </div>
+
+      <div class="phone-actions icons-only">
+        <button class="button primary call-button" id="dial-submit" type="button" title="برقراری تماس" aria-label="برقراری تماس">📞<span class="sr-only">تماس</span></button>
+        <button type="button" id="mute-button" class="button ghost" title="میکروفون" aria-label="میکروفون">🎙️<span class="sr-only">میکروفون</span></button>
+        <button type="button" id="speaker-button" class="button ghost" title="تقویت صدای تماس" aria-label="تقویت صدای تماس">🔊<span class="sr-only">بلندگو</span></button>
+        <button type="button" id="clear-button" class="button ghost" title="پاک کردن" aria-label="پاک کردن">🗑️<span class="sr-only">پاک کردن</span></button>
+      </div>
+      <audio id="remote-audio" autoplay playsinline></audio>
+    </div>
+  </article>
+{% else %}
+  <article class="card">
+    <h1>{{ account.label }}</h1>
+    <p class="muted">برای تماس خروجی دسترسی ندارید.</p>
+  </article>
+{% endif %}
+  {% if has_permission('contacts') %}
+  <aside class="card contacts-panel">
+    <div class="card-head">
+      <div>
+        <h2>آخرین مخاطبین</h2>
+        <p class="muted">جستجو کن و با یک کلیک شماره را برای تماس آماده کن.</p>
+      </div>
+      <a class="button small ghost" href="{{ url_for('user_contacts') }}">مدیریت</a>
+    </div>
+    <form method="get" action="{{ url_for('user_dashboard') }}" class="contact-search live-contact-search" data-target="#dashboard-contact-list">
+      <input name="contact_q" value="{{ contact_query }}" placeholder="جستجوی نام، شماره یا یادداشت" autocomplete="off">
+    </form>
+    <div class="dashboard-contact-list" id="dashboard-contact-list">
+      {% for contact in contacts %}
+        <article class="dashboard-contact-card">
+          <button type="button" class="contact-pick" data-phone="{{ contact.phone }}" data-contact-id="{{ contact.id }}" data-name="{{ contact.name }}" data-notes="{{ contact.notes }}">
+            <strong>{{ contact.name }}</strong>
+            <span class="ltr">{{ contact.phone }}</span>
+            {% if contact.notes %}<small>{{ contact.notes }}</small>{% endif %}
+          </button>
+          <button class="button small primary contact-call-button" type="button" data-phone="{{ contact.phone }}" data-contact-id="{{ contact.id }}" data-name="{{ contact.name }}" data-notes="{{ contact.notes }}">تماس</button>
+        </article>
+      {% else %}
+        <p class="muted">مخاطبی برای نمایش نیست.</p>
+      {% endfor %}
+    </div>
+  </aside>
+  {% endif %}
+</section>
+{% if has_permission('calls') %}
+<script src="{{ url_for('static', filename='jssip.min.js', v='20260504s') }}"></script>
+<script src="{{ url_for('static', filename='webrtc-phone.js', v='20261023-mic-track') }}"></script>
+{% endif %}
+{% endblock %}

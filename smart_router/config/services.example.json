@@ -1,0 +1,352 @@
+{
+  "min_confidence": 0.42,
+  "language": "fa",
+  "default_timeout": 10,
+  "route_defaults": {
+    "ring_mode": "sequential",
+    "timeout": 10,
+    "retry_seconds": 60
+  },
+  "capture_settings": {
+    "speech_end_silence_seconds": 2,
+    "max_record_seconds": 25,
+    "barge_silence_ms": 100,
+    "barge_min_talk_ms": 30,
+    "barge_max_talk_ms": 12000,
+    "barge_analysis_ms": 30000,
+    "dtmf_stop_enabled": true,
+    "ivr_no_input_timeout": 60,
+    "smart_no_speech_timeout": 60
+  },
+  "audio_prompts": {
+    "welcome": "",
+    "request_registered": "",
+    "fallback": "",
+    "operator_unavailable": "",
+    "survey": "",
+    "rating_thanks": ""
+  },
+  "sms": {
+    "enabled": false,
+    "api_key": "",
+    "sender_number": "",
+    "admin_mobile": "",
+    "pattern_code": "",
+    "base_url": "https://edge.ippanel.com/v1"
+  },
+  "routes": {
+    "technical": {
+      "label_fa": "فنی",
+      "destination": ""
+    },
+    "financial": {
+      "label_fa": "مالی",
+      "destination": ""
+    },
+    "sales": {
+      "label_fa": "فروش",
+      "destination": ""
+    },
+    "support": {
+      "label_fa": "پشتیبانی",
+      "destination": ""
+    }
+  },
+  "departments": {
+    "technical": [
+      "فنی^2",
+      "خطا^2",
+      "مشکل",
+      "قطع^2",
+      "کار نمیکنه^2",
+      "باز نمیشه",
+      "error",
+      "technical^2",
+      "down^2"
+    ],
+    "financial": [
+      "مالی^2",
+      "پرداخت^2",
+      "فاکتور^2",
+      "صورتحساب",
+      "تمدید",
+      "بازگشت وجه^3",
+      "billing^2",
+      "invoice^2",
+      "payment^2",
+      "refund^3"
+    ],
+    "sales": [
+      "خرید^2",
+      "قیمت^2",
+      "تعرفه",
+      "سفارش",
+      "پلن",
+      "مشاوره",
+      "buy^2",
+      "price^2",
+      "order",
+      "plan"
+    ],
+    "support": [
+      "پشتیبانی^2",
+      "راهنمایی",
+      "سوال",
+      "support^2",
+      "help"
+    ]
+  },
+  "services": [
+    {
+      "id": "hosting",
+      "name_fa": "هاستینگ",
+      "name_en": "Hosting",
+      "keywords": [
+        "هاست^3",
+        "میزبانی^3",
+        "سایت^2",
+        "دامنه^2",
+        "سرور^2",
+        "ایمیل",
+        "hosting^3",
+        "domain^2",
+        "server^2",
+        "website^2"
+      ],
+      "departments": [
+        "technical",
+        "financial",
+        "sales",
+        "support"
+      ]
+    },
+    {
+      "id": "payments",
+      "name_fa": "درگاه پرداخت",
+      "name_en": "Payment gateway",
+      "keywords": [
+        "درگاه^3",
+        "تراکنش^2",
+        "تسویه^2",
+        "کیف پول",
+        "gateway^3",
+        "transaction^2",
+        "settlement^2"
+      ],
+      "departments": [
+        "technical",
+        "financial",
+        "support"
+      ]
+    },
+    {
+      "id": "telephony",
+      "name_fa": "تلفن ابری",
+      "name_en": "Cloud telephony",
+      "keywords": [
+        "تلفن^2",
+        "ویپ^3",
+        "تماس^2",
+        "داخلی",
+        "تلفن گویا^3",
+        "voip^3",
+        "phone^2",
+        "call^2",
+        "ivr^3"
+      ],
+      "departments": [
+        "technical",
+        "sales",
+        "support"
+      ]
+    },
+    {
+      "id": "operator",
+      "name_fa": "اپراتور",
+      "name_en": "Operator",
+      "keywords": [
+        "ارتباط با اپراتور^5",
+        "اپراتور^4",
+        "وصل به اپراتور^5",
+        "مسئول^3",
+        "پشتیبان انسانی^4",
+        "operator^4",
+        "human^3"
+      ],
+      "departments": [
+        "support"
+      ]
+    }
+  ],
+  "route_matrix": {
+    "hosting": {
+      "technical": {
+        "operators": [],
+        "ring_mode": "sequential",
+        "timeout": 10,
+        "retry_seconds": 60,
+        "register_request": false,
+        "send_request_sms": false,
+        "confirm_prompt": "",
+        "request_registered_prompt": ""
+      },
+      "financial": {
+        "operators": [],
+        "ring_mode": "sequential",
+        "timeout": 10,
+        "retry_seconds": 60,
+        "register_request": false,
+        "send_request_sms": false,
+        "confirm_prompt": "",
+        "request_registered_prompt": ""
+      },
+      "sales": {
+        "operators": [],
+        "ring_mode": "sequential",
+        "timeout": 10,
+        "retry_seconds": 60,
+        "register_request": false,
+        "send_request_sms": false,
+        "confirm_prompt": "",
+        "request_registered_prompt": ""
+      },
+      "support": {
+        "operators": [],
+        "ring_mode": "sequential",
+        "timeout": 10,
+        "retry_seconds": 60,
+        "register_request": false,
+        "send_request_sms": false,
+        "confirm_prompt": "",
+        "request_registered_prompt": ""
+      }
+    },
+    "payments": {
+      "technical": {
+        "operators": [],
+        "ring_mode": "sequential",
+        "timeout": 10,
+        "retry_seconds": 60,
+        "register_request": false,
+        "send_request_sms": false,
+        "confirm_prompt": "",
+        "request_registered_prompt": ""
+      },
+      "financial": {
+        "operators": [],
+        "ring_mode": "sequential",
+        "timeout": 10,
+        "retry_seconds": 60,
+        "register_request": false,
+        "send_request_sms": false,
+        "confirm_prompt": "",
+        "request_registered_prompt": ""
+      },
+      "sales": {
+        "operators": [],
+        "ring_mode": "sequential",
+        "timeout": 10,
+        "retry_seconds": 60,
+        "register_request": false,
+        "send_request_sms": false,
+        "confirm_prompt": "",
+        "request_registered_prompt": ""
+      },
+      "support": {
+        "operators": [],
+        "ring_mode": "sequential",
+        "timeout": 10,
+        "retry_seconds": 60,
+        "register_request": false,
+        "send_request_sms": false,
+        "confirm_prompt": "",
+        "request_registered_prompt": ""
+      }
+    },
+    "telephony": {
+      "technical": {
+        "operators": [],
+        "ring_mode": "sequential",
+        "timeout": 10,
+        "retry_seconds": 60,
+        "register_request": false,
+        "send_request_sms": false,
+        "confirm_prompt": "",
+        "request_registered_prompt": ""
+      },
+      "financial": {
+        "operators": [],
+        "ring_mode": "sequential",
+        "timeout": 10,
+        "retry_seconds": 60,
+        "register_request": false,
+        "send_request_sms": false,
+        "confirm_prompt": "",
+        "request_registered_prompt": ""
+      },
+      "sales": {
+        "operators": [],
+        "ring_mode": "sequential",
+        "timeout": 10,
+        "retry_seconds": 60,
+        "register_request": false,
+        "send_request_sms": false,
+        "confirm_prompt": "",
+        "request_registered_prompt": ""
+      },
+      "support": {
+        "operators": [],
+        "ring_mode": "sequential",
+        "timeout": 10,
+        "retry_seconds": 60,
+        "register_request": false,
+        "send_request_sms": false,
+        "confirm_prompt": "",
+        "request_registered_prompt": ""
+      }
+    },
+    "operator": {
+      "technical": {
+        "operators": [],
+        "ring_mode": "sequential",
+        "timeout": 10,
+        "retry_seconds": 60,
+        "register_request": false,
+        "send_request_sms": false,
+        "confirm_prompt": "",
+        "request_registered_prompt": ""
+      },
+      "financial": {
+        "operators": [],
+        "ring_mode": "sequential",
+        "timeout": 10,
+        "retry_seconds": 60,
+        "register_request": false,
+        "send_request_sms": false,
+        "confirm_prompt": "",
+        "request_registered_prompt": ""
+      },
+      "sales": {
+        "operators": [],
+        "ring_mode": "sequential",
+        "timeout": 10,
+        "retry_seconds": 60,
+        "register_request": false,
+        "send_request_sms": false,
+        "confirm_prompt": "",
+        "request_registered_prompt": ""
+      },
+      "support": {
+        "operators": [],
+        "ring_mode": "sequential",
+        "timeout": 10,
+        "retry_seconds": 60,
+        "register_request": false,
+        "send_request_sms": false,
+        "confirm_prompt": "",
+        "request_registered_prompt": ""
+      }
+    }
+  },
+  "accounts": []
+}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  <h1>تنظیمات ادمین</h1>
+  <form method="post" class="stack"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <label>یوزرنیم ادمین
+      <input name="username" value="{{ admin.username }}" required>
+    </label>
+    <label>پسورد جدید ادمین
+      <input name="password_plain" placeholder="برای حفظ رمز فعلی خالی بگذارید">
+    </label>
+    <label>متن راهنمای SMS کاربر
+      <textarea name="sms_guide_text" placeholder="راهنمایی که در صفحه تنظیمات کاربر دیده می‌شود">{{ sms_guide_text }}</textarea>
+    </label>
+    <p class="muted">این متن در تنظیمات هر کاربر به‌عنوان راهنما نمایش داده می‌شود و ادمین می‌تواند هر زمان آن را عوض کند.</p>
+    <button class="button primary" type="submit">ذخیره</button>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>تنظیمات پیشرفته خطوط</h2>
+    <p class="muted">برای هر شماره، مسیر کلیدها و فایل‌های خوش‌آمد و انتظار را می‌توانی همین‌جا ببینی و از صفحه اختصاصی تغییر بدهی.</p>
+  </div>
+  <div class="table-shell">
+    <table class="recent-table admin-table">
+      <thead>
+        <tr>
+          <th>شماره</th>
+          <th>کلیدها</th>
+          <th>خوش‌آمد</th>
+          <th>انتظار</th>
+          <th>عملیات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in ivr_overviews %}
+          <tr>
+            <td>{{ item.account.number }}<br><span class="muted">{{ item.account.label }}</span></td>
+            <td>
+              {% if item.main_menu %}
+                <div class="ivr-route-list">
+                  {% for route in item.main_menu.entries %}
+                    <span class="ivr-route-chip"><code>{{ route.digit }}</code> → {{ route.display_target }}</span>
+                  {% endfor %}
+                </div>
+              {% else %}
+                -
+              {% endif %}
+            </td>
+            <td>{{ "دارد" if item.main_menu and item.main_menu.welcome_exists else "ندارد" }}</td>
+            <td>{{ "دارد" if item.main_menu and item.main_menu.hold_exists else "ندارد" }}</td>
+            <td>
+              <a class="button ghost small" href="{{ item.edit_url }}">مدیریت IVR</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% endblock %}

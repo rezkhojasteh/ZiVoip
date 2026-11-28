@@ -1,0 +1,20 @@
+[Unit]
+Description=ZiVoip web panel
+After=network.target asterisk.service
+Wants=asterisk.service
+
+[Service]
+Type=simple
+User=asterisk
+Group=asterisk
+WorkingDirectory=/opt/zivoip/panel
+EnvironmentFile=/etc/zivoip/zivoip.env
+ExecStartPre=/opt/zivoip/venv/bin/python /opt/zivoip/panel/voip_panel_app.py init-db
+ExecStart=/opt/zivoip/venv/bin/gunicorn --workers 2 --threads 4 --bind 127.0.0.1:5000 --access-logfile - --error-logfile - voip_panel_app:app
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
